@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
-import AppLayout from '@/components/layout/AppLayout.vue'
+import MobileTabBar, { type MobileTab } from '@/components/layout/MobileTabBar.vue'
 import StopwatchDisplay from '@/components/stopwatch/StopwatchDisplay.vue'
 import StopwatchControls from '@/components/stopwatch/StopwatchControls.vue'
-import LapButtons from '@/components/stopwatch/LapButtons.vue'
 import LapList from '@/components/laps/LapList.vue'
 import StatsPanel from '@/components/stats/StatsPanel.vue'
 import SummaryPanel from '@/components/stats/SummaryPanel.vue'
@@ -12,8 +11,10 @@ import ClockPanel from '@/components/clock/ClockPanel.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { useKeyBindings } from '@/composables/useKeyBindings'
+import { useLapHistory } from '@/composables/useLapHistory'
 
 const { isRunning, currentLapElapsedMs, canLap, toggle, resetElapsed, startFromZero, recordLap } = useStopwatch()
+const { laps } = useLapHistory()
 
 useKeyBindings({
   onLap: () => recordLap(),
@@ -22,38 +23,82 @@ useKeyBindings({
 })
 
 const settingsOpen = ref(false)
+
+// スマホ表示(md未満)でのみ使うタブ。PC表示では全パネルを同時に表示するので無関係。
+const activeTab = ref<MobileTab>('laps')
+const tabs = computed(() => [
+  { id: 'laps' as const, label: 'ラップ', badge: laps.value.length || undefined },
+  { id: 'stats' as const, label: '統計' },
+  { id: 'summary' as const, label: 'サマリ' },
+])
+
+// タブを切り替えたらスクロール位置を先頭に戻す(全タブで1つのスクロール領域を共有しているため)
+const scrollEl = ref<HTMLElement | null>(null)
+watch(activeTab, async () => {
+  await nextTick()
+  scrollEl.value?.scrollTo({ top: 0 })
+})
+
+/** スマホ表示で、選択中のタブ以外のパネルを隠すクラス(md以上では常に表示) */
+function tabPanelClass(tab: MobileTab): string {
+  return activeTab.value === tab ? '' : 'max-md:hidden'
+}
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-white dark:bg-gray-900 md:h-[100dvh] md:min-h-0 md:overflow-hidden">
+  <!--
+    画面全体を 100dvh に固定し、ページ自体はスクロールさせない。
+    スクロールするのは下部のコンテンツ領域だけなので、
+    タイマー表示・計測ボタンは常に画面上部に残る。
+  -->
+  <div class="flex h-[100dvh] flex-col overflow-hidden bg-white dark:bg-gray-900">
     <AppHeader class="shrink-0" @open-settings="settingsOpen = true" />
 
-    <AppLayout>
-      <template #primary>
-        <div class="space-y-4 border-b border-gray-100 pb-4 dark:border-gray-800">
-          <StopwatchDisplay :current-lap-elapsed-ms="currentLapElapsedMs" :is-running="isRunning" />
-          <StopwatchControls
-            :is-running="isRunning"
-            :current-lap-elapsed-ms="currentLapElapsedMs"
-            @toggle="toggle"
-            @reset-elapsed="resetElapsed"
-            @start-from-zero="startFromZero"
-          />
-          <LapButtons :can-lap="canLap" @lap="recordLap" />
-        </div>
-
+    <main
+      class="mx-auto flex min-h-0 w-full max-w-[1194px] flex-1 flex-col md:grid md:grid-cols-2 md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-6 md:px-4 md:pb-4 md:pt-4"
+    >
+      <!-- 固定エリア: 経過時間 / 計測ボタン / 時計 -->
+      <section
+        class="shrink-0 space-y-3 border-b border-gray-200 px-4 pb-3 pt-3 dark:border-gray-800 md:col-start-1 md:row-start-1 md:border-gray-100 md:px-0 md:pt-0 dark:md:border-gray-800"
+      >
+        <StopwatchDisplay :current-lap-elapsed-ms="currentLapElapsedMs" :is-running="isRunning" />
+        <StopwatchControls
+          :is-running="isRunning"
+          :can-lap="canLap"
+          :current-lap-elapsed-ms="currentLapElapsedMs"
+          @toggle="toggle"
+          @lap="recordLap"
+          @reset-elapsed="resetElapsed"
+          @start-from-zero="startFromZero"
+        />
         <ClockPanel />
+      </section>
 
-        <LapList class="md:min-h-0 md:flex-1" />
-      </template>
+      <!-- スマホのみ: 表示項目を切り替えるタブ -->
+      <MobileTabBar v-model="activeTab" :tabs="tabs" class="shrink-0 md:hidden" />
 
-      <template #secondary>
-        <StatsPanel />
-        <div class="mt-4">
-          <SummaryPanel />
+      <!--
+        スクロール領域。
+        スマホ: この div 自体がスクロールし、選択中タブのパネルだけを表示する。
+        PC: display:contents で「箱」を消し、中のパネルを main のグリッドに直接配置する。
+      -->
+      <div
+        ref="scrollEl"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-2 md:contents"
+      >
+        <LapList
+          class="md:col-start-1 md:row-start-2 md:min-h-0 md:pt-2"
+          :class="tabPanelClass('laps')"
+        />
+
+        <div
+          class="md:col-start-2 md:row-span-2 md:row-start-1 md:min-h-0 md:space-y-4 md:overflow-y-auto"
+        >
+          <StatsPanel :class="tabPanelClass('stats')" />
+          <SummaryPanel :class="tabPanelClass('summary')" />
         </div>
-      </template>
-    </AppLayout>
+      </div>
+    </main>
 
     <SettingsPanel :open="settingsOpen" @close="settingsOpen = false" />
   </div>

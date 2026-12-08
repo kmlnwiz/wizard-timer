@@ -64,7 +64,7 @@ function onTrueDelete(): void {
     <p v-if="laps.length === 0" class="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
       まだラップがありません
     </p>
-    <div v-else class="max-h-80 overflow-y-auto md:max-h-none md:min-h-0 md:flex-1">
+    <div v-else class="md:min-h-0 md:flex-1 md:overflow-y-auto">
       <LapListItem
         v-for="entry in displayedLaps"
         :key="entry.lap.id"
