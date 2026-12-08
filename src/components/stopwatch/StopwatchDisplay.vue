@@ -10,8 +10,8 @@ const stateLabel = computed(() => (props.isRunning ? '計測中' : '停止中'))
 
 <template>
   <div class="text-center">
-    <p class="text-sm text-gray-500 dark:text-gray-400">{{ stateLabel }}</p>
-    <p class="text-6xl font-bold text-gray-900 dark:text-gray-50 sm:text-7xl">
+    <p class="text-xs text-gray-500 dark:text-gray-400">{{ stateLabel }}</p>
+    <p class="text-6xl font-bold leading-tight text-gray-900 dark:text-gray-50 sm:text-7xl">
       <TabularDigits :text="formatStopwatch(currentLapElapsedMs)" />
     </p>
   </div>
