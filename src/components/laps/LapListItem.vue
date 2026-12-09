@@ -24,18 +24,18 @@ const durationClass = computed(() => {
 <template>
   <div
     class="flex items-stretch gap-1.5 border-b border-gray-200 dark:border-gray-800 sm:gap-2"
-    :class="isAnchor ? 'bg-indigo-50 dark:bg-indigo-950/60' : ''"
+    :class="isAnchor ? 'bg-amber-100 dark:bg-indigo-950/60' : ''"
   >
     <!-- 分割・削除ボタン以外の行全体をタップ判定にして、起点の設定をしやすくする -->
     <button
       type="button"
-      class="flex min-w-0 flex-1 select-none items-center justify-between gap-1.5 rounded py-1 pl-1 pr-2 text-left [touch-action:manipulation] hover:bg-indigo-100/60 active:bg-indigo-100 dark:hover:bg-indigo-900/50 dark:active:bg-indigo-900 sm:gap-2"
+      class="press-flat flex min-w-0 flex-1 select-none items-center justify-between gap-1.5 rounded py-1 pl-1 pr-2 text-left [touch-action:manipulation] hover:bg-amber-100/60 active:bg-amber-200/70 dark:hover:bg-indigo-900/50 dark:active:bg-indigo-900 sm:gap-2"
       :title="isAnchor ? 'タップで起点を解除' : 'タップでこのラップを経過時間の起点に設定'"
       @click="emit('anchor', lap)"
     >
       <span
         class="truncate text-xs sm:text-sm"
-        :class="isAnchor ? 'font-semibold text-indigo-700 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-400'"
+        :class="isAnchor ? 'font-semibold text-orange-700 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-400'"
       >
         <i v-if="isAnchor" class="bi bi-flag-fill"></i>
         ラップ{{ index + 1 }}

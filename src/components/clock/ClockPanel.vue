@@ -21,22 +21,22 @@ const elapsedText = computed(() =>
 </script>
 
 <template>
-  <div class="grid grid-cols-3 gap-2 border-b border-gray-100 py-1 text-center dark:border-gray-800">
+  <div class="grid grid-cols-3 gap-2 text-center">
     <div>
-      <p class="text-xs text-gray-500 dark:text-gray-400">現在時刻(JST)</p>
-      <p class="text-lg font-bold text-gray-900 dark:text-gray-100 sm:text-2xl">
+      <p class="text-[10px] text-gray-500 sm:text-xs dark:text-gray-400">現在時刻(JST)</p>
+      <p class="text-base font-bold text-gray-900 dark:text-gray-100 sm:text-2xl">
         <TabularDigits :text="clockText" />
       </p>
     </div>
     <div>
-      <p class="text-xs text-gray-500 dark:text-gray-400">金曜16:00からの経過</p>
-      <p class="text-lg font-bold text-gray-900 dark:text-gray-100 sm:text-2xl">
+      <p class="text-[10px] text-gray-500 sm:text-xs dark:text-gray-400">金曜16:00からの経過</p>
+      <p class="text-base font-bold text-gray-900 dark:text-gray-100 sm:text-2xl">
         <TabularDigits :text="elapsedText" />
       </p>
     </div>
     <div>
-      <p class="text-xs text-gray-500 dark:text-gray-400">月曜16:00まで</p>
-      <p class="text-lg font-bold text-indigo-600 dark:text-indigo-400 sm:text-2xl">
+      <p class="text-[10px] text-gray-500 sm:text-xs dark:text-gray-400">月曜16:00まで</p>
+      <p class="text-base font-bold text-indigo-600 dark:text-indigo-400 sm:text-2xl">
         <TabularDigits :text="mondayCountdown" />
       </p>
     </div>

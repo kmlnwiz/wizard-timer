@@ -2,6 +2,7 @@
 import BaseModal from '@/components/ui/BaseModal.vue'
 import KeyBindingSettings from './KeyBindingSettings.vue'
 import PointSettings from './PointSettings.vue'
+import WallpaperSettings from './WallpaperSettings.vue'
 import DataManagementSettings from './DataManagementSettings.vue'
 
 defineProps<{ open: boolean }>()
@@ -13,6 +14,7 @@ defineEmits<{ close: [] }>()
     <div class="space-y-6">
       <KeyBindingSettings />
       <PointSettings />
+      <WallpaperSettings />
       <DataManagementSettings />
     </div>
   </BaseModal>

@@ -32,6 +32,10 @@ async function openPreview(): Promise<void> {
     const canvas = await html2canvas(captureEl.value, {
       backgroundColor: document.documentElement.classList.contains('dark') ? '#111827' : '#ffffff',
       scale: 2,
+      // 壁紙用の文字のふち(text-shadow)が保存画像に写らないよう、複製したDOMから外す
+      onclone: (doc) => {
+        doc.querySelectorAll('.has-wallpaper').forEach((el) => el.classList.remove('has-wallpaper'))
+      },
     })
     previewUrl.value = canvas.toDataURL('image/png')
     previewFileName.value = `wizard-timer_summary_${formatFileTimestamp(new Date())}.png`

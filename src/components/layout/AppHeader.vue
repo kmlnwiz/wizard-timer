@@ -13,7 +13,7 @@ const modeIconClass = computed(() => {
 </script>
 
 <template>
-  <header class="flex items-center justify-between border-b border-gray-200 px-4 py-1.5 dark:border-gray-800">
+  <header class="flex items-center justify-between border-b border-gray-200 px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] dark:border-gray-800">
     <h1 class="text-base font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">WIZARD TIMER</h1>
     <div class="flex items-center gap-1">
       <button

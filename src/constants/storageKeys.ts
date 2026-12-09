@@ -4,4 +4,5 @@ export const STORAGE_KEYS = {
   DARK_MODE: 'wizard-timer:dark-mode',
   STOPWATCH: 'wizard-timer:stopwatch',
   LAP_ANCHOR: 'wizard-timer:lap-anchor',
+  WALLPAPER: 'wizard-timer:wallpaper',
 } as const

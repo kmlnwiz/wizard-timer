@@ -28,14 +28,14 @@ const anchorElapsedText = computed(() => {
 
 <template>
   <div class="text-center">
-    <p class="text-6xl font-bold text-gray-900 dark:text-gray-50 sm:text-7xl">
+    <p class="text-6xl font-bold leading-tight text-gray-900 dark:text-gray-50 sm:text-7xl">
       <TabularDigits :text="formatStopwatch(currentLapElapsedMs)" />
     </p>
     <!-- 状態ラベルと起点の経過時間をタイムの下の1行にまとめ、元のレイアウトから高さを増やさない -->
-    <div class="flex h-5 items-center justify-center gap-2 text-sm">
-      <span class="text-gray-500 dark:text-gray-400">{{ stateLabel }}</span>
+    <div class="flex h-4 items-center justify-center gap-2">
+      <span class="text-xs text-gray-500 dark:text-gray-400">{{ stateLabel }}</span>
       <template v-if="anchorElapsedText !== null">
-        <span class="text-indigo-600 dark:text-indigo-300">
+        <span class="text-sm leading-4 text-indigo-600 dark:text-indigo-300">
           <i class="bi bi-flag-fill"></i> {{ anchorName }}から
           <TabularDigits class="font-semibold" :text="anchorElapsedText" />
         </span>

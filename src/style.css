@@ -44,3 +44,47 @@
     user-drag: none;
   }
 }
+
+/*
+ * ボタン押下時のフィードバック(全ボタン共通)。
+ * Tailwind の transition-colors 等より優先させるため、レイヤー外・要素+疑似クラスの詳細度で指定する。
+ * 横幅いっぱいの行ボタンなど縮小が不自然なものは .press-flat で縮小だけ無効にする。
+ */
+button:not(:disabled) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, filter, transform;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+button:not(:disabled):active {
+  filter: brightness(0.9);
+  transition-duration: 40ms;
+}
+button:not(:disabled):not(.press-flat):active {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):not(.press-flat):active {
+    transform: none;
+  }
+}
+
+/*
+ * 壁紙設定時の視認性確保。文字の周囲に背景色のふちを付け、画像の柄と文字が重なっても読めるようにする。
+ * text-shadow は継承されるのでルートに1回指定すれば全体に効く。
+ * モーダルは body 直下に Teleport されるためこの指定の外になり、影響しない。
+ */
+.has-wallpaper {
+  /* 8方向に1pxずつずらした影でくっきりした縁取りにし、外側を少しだけぼかしてなじませる */
+  --halo: rgb(255 255 255);
+  text-shadow:
+    1px 0 0 var(--halo), -1px 0 0 var(--halo), 0 1px 0 var(--halo), 0 -1px 0 var(--halo),
+    1px 1px 0 var(--halo), -1px 1px 0 var(--halo), 1px -1px 0 var(--halo), -1px -1px 0 var(--halo),
+    0 0 4px var(--halo);
+}
+.dark .has-wallpaper {
+  --halo: rgb(17 24 39);
+}
+/* 色付きボタン上の白文字には不要(ぼやけて見えるため外す) */
+.has-wallpaper .text-white {
+  text-shadow: none;
+}
