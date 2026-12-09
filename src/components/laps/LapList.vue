@@ -7,12 +7,14 @@ import LapDeleteDialog from './LapDeleteDialog.vue'
 import { useLapHistory } from '@/composables/useLapHistory'
 import { useStats } from '@/composables/useStats'
 import { useStopwatch } from '@/composables/useStopwatch'
+import { useLapAnchor } from '@/composables/useLapAnchor'
 
 const PAGE_SIZE = 200
 
 const { laps, splitLap, deleteLap, deleteLapCompletely } = useLapHistory()
 const { fastestSlowestLapIds } = useStats()
 const { absorbIntoCurrentLap } = useStopwatch()
+const { anchor, toggleAnchor } = useLapAnchor()
 
 const reversedLaps = computed(() => laps.value.map((lap, index) => ({ lap, index })).reverse())
 
@@ -64,7 +66,10 @@ function onTrueDelete(): void {
     <p v-if="laps.length === 0" class="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
       まだラップがありません
     </p>
-    <div v-else class="max-h-80 overflow-y-auto md:max-h-none md:min-h-0 md:flex-1">
+    <p v-else class="pb-1 text-[11px] text-gray-400 dark:text-gray-500">
+      ラップの行をタップで経過時間の起点に設定（もう一度タップで解除）
+    </p>
+    <div v-if="laps.length > 0" class="max-h-80 overflow-y-auto md:max-h-none md:min-h-0 md:flex-1">
       <LapListItem
         v-for="entry in displayedLaps"
         :key="entry.lap.id"
@@ -72,8 +77,10 @@ function onTrueDelete(): void {
         :index="entry.index"
         :is-fastest="entry.lap.id === fastestSlowestLapIds.fastestId"
         :is-slowest="entry.lap.id === fastestSlowestLapIds.slowestId"
+        :is-anchor="entry.lap.id === anchor?.lapId"
         @split="splitTarget = $event"
         @delete="deleteTarget = $event"
+        @anchor="toggleAnchor"
       />
       <button
         v-if="hasMore"
