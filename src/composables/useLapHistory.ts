@@ -12,11 +12,26 @@ function createSessionId(): string {
 // ref(deep)だと数千件規模でラップ1件ずつがreactiveプロキシ化され、フィルタ・集計のたびに
 // プロキシ越しのプロパティアクセスが発生して著しく重くなるため避ける。
 const laps = shallowRef<LapRecord[]>(loadJson<LapRecord[]>(STORAGE_KEYS.LAPS, []))
-const currentSessionId = shallowRef<string>(createSessionId())
+// セッションIDはリロードをまたいで保持する。作り直すとリロード後の初回ラップが
+// 「別セッション」扱いになり、差分ではなく累積経過時間がラップタイムになってしまう。
+// 保存値が無い(旧バージョンからの移行)場合は最新ラップのセッションを引き継ぐ。
+const currentSessionId = shallowRef<string>(
+  loadJson<string | null>(STORAGE_KEYS.SESSION_ID, null) ??
+    laps.value[laps.value.length - 1]?.sessionId ??
+    createSessionId(),
+)
 
 watch(laps, (value) => {
   saveJson(STORAGE_KEYS.LAPS, value)
 })
+
+watch(
+  currentSessionId,
+  (value) => {
+    saveJson(STORAGE_KEYS.SESSION_ID, value)
+  },
+  { immediate: true },
+)
 
 export function useLapHistory() {
   /**

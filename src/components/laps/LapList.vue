@@ -8,13 +8,18 @@ import { useLapHistory } from '@/composables/useLapHistory'
 import { useStats } from '@/composables/useStats'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { useLapAnchor } from '@/composables/useLapAnchor'
+import { formatLapDuration } from '@/utils/time'
+import TabularDigits from '@/components/ui/TabularDigits.vue'
 
 const PAGE_SIZE = 200
 
 const { laps, splitLap, deleteLap, deleteLapCompletely } = useLapHistory()
 const { fastestSlowestLapIds } = useStats()
-const { absorbIntoCurrentLap } = useStopwatch()
+const { absorbIntoCurrentLap, isRunning, currentLapElapsedMs } = useStopwatch()
 const { anchor, toggleAnchor } = useLapAnchor()
+
+// 計測中、または停止中でも進行中ラップに時間が残っていれば先頭に「計測中のラップ」を出す
+const showCurrentLap = computed(() => isRunning.value || currentLapElapsedMs.value > 0)
 
 const reversedLaps = computed(() => laps.value.map((lap, index) => ({ lap, index })).reverse())
 
@@ -63,13 +68,25 @@ function onTrueDelete(): void {
 
 <template>
   <div class="flex flex-col">
-    <p v-if="laps.length === 0" class="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
+    <p v-if="laps.length === 0 && !showCurrentLap" class="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
       まだラップがありません
     </p>
-    <p v-else class="pb-1 text-[11px] text-gray-400 dark:text-gray-500">
+    <p v-else-if="laps.length > 0" class="pb-1 text-[11px] text-gray-400 dark:text-gray-500">
       ラップの行をタップで経過時間の起点に設定（もう一度タップで解除）
     </p>
-    <div v-if="laps.length > 0" class="md:min-h-0 md:flex-1 md:overflow-y-auto">
+    <div v-if="laps.length > 0 || showCurrentLap" class="md:min-h-0 md:flex-1 md:overflow-y-auto">
+      <div
+        v-if="showCurrentLap"
+        class="flex items-center justify-between gap-1.5 border-b border-gray-200 bg-indigo-50/60 py-1 pl-1 pr-2 dark:border-gray-800 dark:bg-indigo-950/30 sm:gap-2"
+      >
+        <span class="truncate text-xs text-indigo-600 dark:text-indigo-300 sm:text-sm">
+          ラップ{{ laps.length + 1 }}
+          <span class="text-[10px] sm:text-xs">({{ isRunning ? '計測中' : '停止中' }})</span>
+        </span>
+        <span class="shrink-0 text-base font-semibold text-indigo-700 dark:text-indigo-200 sm:text-lg">
+          <TabularDigits :text="formatLapDuration(Math.max(0, currentLapElapsedMs))" />
+        </span>
+      </div>
       <LapListItem
         v-for="entry in displayedLaps"
         :key="entry.lap.id"
