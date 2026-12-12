@@ -16,7 +16,7 @@ const PAGE_SIZE = 200
 const { laps, splitLap, deleteLap, deleteLapCompletely } = useLapHistory()
 const { fastestSlowestLapIds } = useStats()
 const { absorbIntoCurrentLap, isRunning, currentLapElapsedMs } = useStopwatch()
-const { anchor, toggleAnchor } = useLapAnchor()
+const { anchor, toggleAnchor, isCurrentLapAnchor, toggleCurrentLapAnchor } = useLapAnchor()
 
 // 計測中、または停止中でも進行中ラップに時間が残っていれば先頭に「計測中のラップ」を出す
 const showCurrentLap = computed(() => isRunning.value || currentLapElapsedMs.value > 0)
@@ -36,6 +36,10 @@ watch(
 
 const displayedLaps = computed(() => reversedLaps.value.slice(0, visibleCount.value))
 const hasMore = computed(() => reversedLaps.value.length > visibleCount.value)
+
+function onCurrentLapAnchor(): void {
+  toggleCurrentLapAnchor(Date.now() - Math.max(0, currentLapElapsedMs.value))
+}
 
 function showMore(): void {
   visibleCount.value += PAGE_SIZE
@@ -75,18 +79,26 @@ function onTrueDelete(): void {
       ラップの行をタップで経過時間の起点に設定（もう一度タップで解除）
     </p>
     <div v-if="laps.length > 0 || showCurrentLap" class="md:min-h-0 md:flex-1 md:overflow-y-auto">
-      <div
+      <button
         v-if="showCurrentLap"
-        class="flex items-center justify-between gap-1.5 border-b border-gray-200 bg-indigo-50/60 py-1 pl-1 pr-2 dark:border-gray-800 dark:bg-indigo-950/30 sm:gap-2"
+        type="button"
+        class="press-flat flex w-full select-none items-center justify-between gap-1.5 border-b border-gray-200 py-1 pl-1 pr-2 text-left [touch-action:manipulation] hover:bg-amber-100/60 active:bg-amber-200/70 dark:border-gray-800 dark:hover:bg-indigo-900/50 dark:active:bg-indigo-900 sm:gap-2"
+        :class="isCurrentLapAnchor ? 'bg-amber-100 dark:bg-indigo-950/60' : 'bg-indigo-50/60 dark:bg-indigo-950/30'"
+        :title="isCurrentLapAnchor ? 'タップで起点を解除' : 'タップで計測中のラップを経過時間の起点に設定'"
+        @click="onCurrentLapAnchor"
       >
-        <span class="truncate text-xs text-indigo-600 dark:text-indigo-300 sm:text-sm">
+        <span
+          class="truncate text-xs sm:text-sm"
+          :class="isCurrentLapAnchor ? 'font-semibold text-orange-700 dark:text-indigo-300' : 'text-indigo-600 dark:text-indigo-300'"
+        >
+          <i v-if="isCurrentLapAnchor" class="bi bi-flag-fill"></i>
           ラップ{{ laps.length + 1 }}
           <span class="text-[10px] sm:text-xs">({{ isRunning ? '計測中' : '停止中' }})</span>
         </span>
         <span class="shrink-0 text-base font-semibold text-indigo-700 dark:text-indigo-200 sm:text-lg">
           <TabularDigits :text="formatLapDuration(Math.max(0, currentLapElapsedMs))" />
         </span>
-      </div>
+      </button>
       <LapListItem
         v-for="entry in displayedLaps"
         :key="entry.lap.id"

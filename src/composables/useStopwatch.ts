@@ -3,6 +3,7 @@ import { LAP_COOLDOWN_MS } from '@/constants/defaultSettings'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 import { useLapHistory } from './useLapHistory'
+import { useLapAnchor } from './useLapAnchor'
 
 const TICK_MS = 50
 
@@ -68,6 +69,7 @@ function stopInterval(): void {
 
 export function useStopwatch() {
   const { addLap, startNewSession } = useLapHistory()
+  const { bindCurrentLapAnchor } = useLapAnchor()
 
   function start(): void {
     if (isRunning.value) return
@@ -133,7 +135,8 @@ export function useStopwatch() {
   /** ラップを記録する。3秒クールダウン中の連打は無視する */
   function recordLap(): void {
     if (!canLap.value) return
-    addLap(elapsedMs.value)
+    const record = addLap(elapsedMs.value)
+    bindCurrentLapAnchor(record)
     lapBaselineMs.value = elapsedMs.value
     lastLapAt.value = Date.now()
     persist()

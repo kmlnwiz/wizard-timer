@@ -11,6 +11,9 @@ interface LapAnchor {
   startAt: number
 }
 
+/** 計測中(未記録)のラップを起点にしたときの lapId。ラップ記録時に実IDへ置き換える */
+export const CURRENT_LAP_ANCHOR_ID = '__current__'
+
 const anchor = shallowRef<LapAnchor | null>(loadJson<LapAnchor | null>(STORAGE_KEYS.LAP_ANCHOR, null))
 
 watch(anchor, (value) => {
@@ -49,8 +52,13 @@ export function useLapAnchor() {
     return lap ? lapStartAt(lap) : current.startAt
   })
 
+  const isCurrentLapAnchor = computed(() => anchor.value?.lapId === CURRENT_LAP_ANCHOR_ID)
+
   /** 表示用ラベル。例: 「ラップ30」。対象ラップが消えている場合は null */
-  const anchorLabel = computed(() => (anchorIndex.value >= 0 ? `ラップ${anchorIndex.value + 1}` : null))
+  const anchorLabel = computed(() => {
+    if (isCurrentLapAnchor.value) return `ラップ${laps.value.length + 1}`
+    return anchorIndex.value >= 0 ? `ラップ${anchorIndex.value + 1}` : null
+  })
 
   function setAnchor(lap: LapRecord): void {
     anchor.value = { lapId: lap.id, startAt: lapStartAt(lap) }
@@ -66,8 +74,25 @@ export function useLapAnchor() {
     else setAnchor(lap)
   }
 
+  /**
+   * 計測中のラップを起点にする(同じ操作をもう一度で解除)。
+   * startAt は現在ラップの開始時刻(= 今 - 現在ラップの経過時間)。
+   */
+  function toggleCurrentLapAnchor(startAt: number): void {
+    if (isCurrentLapAnchor.value) clearAnchor()
+    else anchor.value = { lapId: CURRENT_LAP_ANCHOR_ID, startAt }
+  }
+
+  /** 計測中ラップを起点にしていた場合、記録されたラップに起点を引き継ぐ */
+  function bindCurrentLapAnchor(lap: LapRecord): void {
+    if (isCurrentLapAnchor.value) anchor.value = { lapId: lap.id, startAt: lapStartAt(lap) }
+  }
+
   return {
     anchor: readonly(anchor),
+    isCurrentLapAnchor,
+    toggleCurrentLapAnchor,
+    bindCurrentLapAnchor,
     anchorStartAt,
     anchorLabel,
     setAnchor,
