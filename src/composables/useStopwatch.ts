@@ -135,7 +135,7 @@ export function useStopwatch() {
   /** ラップを記録する。3秒クールダウン中の連打は無視する */
   function recordLap(): void {
     if (!canLap.value) return
-    const record = addLap(elapsedMs.value)
+    const record = addLap(elapsedMs.value, elapsedMs.value - lapBaselineMs.value)
     bindCurrentLapAnchor(record)
     lapBaselineMs.value = elapsedMs.value
     lastLapAt.value = Date.now()
