@@ -3,6 +3,7 @@ import type { LapRecord } from '@/types/lap'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 import { getMostRecentFriday16 } from '@/utils/date'
+import { MIN_SPLIT_LAP_MS } from '@/constants/defaultSettings'
 
 function createSessionId(): string {
   return crypto.randomUUID()
@@ -60,6 +61,8 @@ export function useLapHistory() {
 
     const target = laps.value[index]
     const splitDuration = target.lapDurationMs / n
+    // 1件あたりが短すぎる分割は入力ミスとみなして受け付けない(ダイアログ側でも無効化済み)
+    if (splitDuration <= MIN_SPLIT_LAP_MS) return
     const baseElapsed = target.elapsedMs - target.lapDurationMs
     const baseTimestamp = target.timestamp - target.lapDurationMs
 

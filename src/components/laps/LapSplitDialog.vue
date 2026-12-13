@@ -64,13 +64,13 @@ watch(
       </div>
       <p v-if="isTooShort" class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">
         <i class="bi bi-exclamation-triangle-fill"></i>
-        分割後のラップタイムが{{ MIN_SPLIT_LAP_MS / 1000 }}秒以下になります。分割数が正しいか確認してください。
+        分割後のラップタイムが{{ MIN_SPLIT_LAP_MS / 1000 }}秒以下になるため分割できません。分割数を減らしてください。
       </p>
     </div>
     <div class="flex justify-end gap-2">
       <BaseButton variant="ghost" @click="emit('close')">キャンセル</BaseButton>
-      <BaseButton variant="primary" :disabled="!isValidCount" @click="emit('confirm', splitCount)">
-        {{ isTooShort ? 'それでも分割する' : '分割する' }}
+      <BaseButton variant="primary" :disabled="!isValidCount || isTooShort" @click="emit('confirm', splitCount)">
+        分割する
       </BaseButton>
     </div>
   </BaseModal>
