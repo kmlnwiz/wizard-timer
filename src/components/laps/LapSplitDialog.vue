@@ -5,6 +5,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import type { LapRecord } from '@/types/lap'
 import { formatLapDuration } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
+import { MIN_SPLIT_LAP_MS } from '@/constants/defaultSettings'
 
 const props = defineProps<{ lap: LapRecord | null }>()
 const emit = defineEmits<{ close: []; confirm: [n: number] }>()
@@ -18,6 +19,9 @@ const isValidCount = computed(() => Number.isInteger(splitCount.value) && splitC
 const previewDurationMs = computed(() =>
   props.lap && isValidCount.value ? props.lap.lapDurationMs / splitCount.value : null,
 )
+
+/** 分割後のラップタイムが短すぎる(30秒以下)か。分割数の入れ間違いを知らせる */
+const isTooShort = computed(() => previewDurationMs.value !== null && previewDurationMs.value <= MIN_SPLIT_LAP_MS)
 
 watch(
   () => props.lap,
@@ -58,11 +62,15 @@ watch(
         </span>
         <span v-else class="text-xs text-red-600 dark:text-red-400">2以上の整数を入力してください</span>
       </div>
+      <p v-if="isTooShort" class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        分割後のラップタイムが{{ MIN_SPLIT_LAP_MS / 1000 }}秒以下になります。分割数が正しいか確認してください。
+      </p>
     </div>
     <div class="flex justify-end gap-2">
       <BaseButton variant="ghost" @click="emit('close')">キャンセル</BaseButton>
       <BaseButton variant="primary" :disabled="!isValidCount" @click="emit('confirm', splitCount)">
-        分割する
+        {{ isTooShort ? 'それでも分割する' : '分割する' }}
       </BaseButton>
     </div>
   </BaseModal>
