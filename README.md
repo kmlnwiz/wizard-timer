@@ -20,6 +20,7 @@
 - **データ管理** — CSV ダウンロード、全履歴リセット（リセット前の CSV 保存を案内）
 - **キーバインド** — ラップ / 開始・停止 / 0秒から開始 に任意キーを割り当て
 - **ダークモード** — システム / ライト / ダーク
+- **PWA 対応** — ホーム画面に追加してアプリとして起動可能。一度開けばオフラインでも動作（新バージョンは自動更新）
 - **壁紙** — 好きな画像を背景に設定（透過率80%固定、文字にふちを付けて視認性を確保。サマリの画像保存には含まれない）
 
 ## 技術スタック
@@ -30,6 +31,7 @@
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Chart.js](https://www.chartjs.org/)（サマリグラフ）
 - [html2canvas](https://html2canvas.hertzen.com/)（サマリの画像保存）
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app/)（PWA / Service Worker）
 - フォント: M PLUS Rounded 1c（Google Fonts）
 
 ## セットアップ
@@ -45,6 +47,14 @@ npm run dev        # 開発サーバー起動
 npm run typecheck  # 型チェック
 npm run build      # 型チェック + 本番ビルド
 npm run preview    # ビルド結果のプレビュー
+```
+
+## アプリアイコン
+
+時計と魔法のきらめきをモチーフにしたアイコンです。`scripts/generate-icons.mjs` で SVG / PNG を生成します。
+
+```bash
+NODE_PATH=$(npm root -g) node scripts/generate-icons.mjs  # Playwright（Chromium）で PNG を書き出し
 ```
 
 ## ディレクトリ構成（抜粋）
