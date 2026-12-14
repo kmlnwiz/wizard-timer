@@ -1,70 +1,87 @@
-// アプリアイコン（SVG / PNG）を生成するスクリプト
+// アプリアイコン（SVG / PNG）と、リンク埋め込み用のプレビュー画像（OGP）を生成するスクリプト
 // 使い方: node scripts/generate-icons.mjs
 //   （Playwright が未導入なら NODE_PATH=$(npm root -g) を付けるか npm i -D playwright）
-// デザイン: 藍色のグラデーション背景に、金の細線で描いた「時計の魔法陣」
+// デザイン: 単色の藍の背景に、白い太線のストップウォッチ。経過時間を水色の扇形で表す。
+//   グラデーション・金色・星・魔法陣は使わない（フラットでシンプルな見た目にする）
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
-const GOLD = '#e8c67e'
-const BG_IN = '#3b3aa8' // グラデーション中心（明るい藍）
-const BG_OUT = '#14123f' // グラデーション外側（深い藍）
+const BG = '#4338ca' // 背景（アプリのテーマ色と同じ藍）
+const FG = '#ffffff' // ストップウォッチ本体
+const ACCENT = '#67e8f9' // 経過時間の扇形（水色）
 const C = 256 // 512x512 座標系の中心
+const CY = 284 // 文字盤の中心（上に竜頭があるので少し下げる）
+const R = 158 // 文字盤の半径
 
 const f = (n) => n.toFixed(1)
 // 極座標 → 直交座標（角度0が真上、時計回り）
-const pt = (r, a) => `${f(C + r * Math.sin(a))} ${f(C - r * Math.cos(a))}`
+const pt = (r, a) => `${f(C + r * Math.sin(a))} ${f(CY - r * Math.cos(a))}`
+const deg = (d) => (d * Math.PI) / 180
 
-// 五芒星（中心の星）
-const star5 = (R, r) =>
-  Array.from({ length: 10 }, (_, i) => `${i ? 'L' : 'M'}${pt(i % 2 ? r : R, (i * Math.PI) / 5)}`).join('') + 'Z'
-// 正三角形（2つ重ねて六芒星にする）
-const tri = (r, rot) =>
-  Array.from({ length: 3 }, (_, i) => `${i ? 'L' : 'M'}${pt(r, rot + (i * 2 * Math.PI) / 3)}`).join('') + 'Z'
-// 文字盤の目盛り（r1〜r2 の線を n 本）
-const ticks = (r1, r2, n, w) =>
-  `<path d="${Array.from({ length: n }, (_, i) => `M${pt(r1, (i * 2 * Math.PI) / n)}L${pt(r2, (i * 2 * Math.PI) / n)}`).join('')}" stroke="${GOLD}" stroke-width="${w}" stroke-linecap="round"/>`
-const ring = (r, w, extra = '') => `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${GOLD}" stroke-width="${w}"${extra}/>`
+// 0°（真上）から a° までの扇形
+const sector = (r, a) => `M${C} ${CY}L${pt(r, 0)}A${r} ${r} 0 ${a > 180 ? 1 : 0} 1 ${pt(r, deg(a))}Z`
 
-const defs = `<defs>
-<radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="${BG_IN}"/><stop offset="1" stop-color="${BG_OUT}"/></radialGradient>
-<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${GOLD}" stop-opacity=".35"/><stop offset="1" stop-color="${GOLD}" stop-opacity="0"/></radialGradient>
-</defs>`
-
-// 時計の針と、中心で光る星
-const hands = (w) => `<path d="M${C} ${C}V138M${C} ${C}L330 300" stroke="${GOLD}" stroke-width="${w}" stroke-linecap="round"/>`
-const center = `<circle cx="${C}" cy="${C}" r="60" fill="url(#glow)"/><path d="${star5(30, 13)}" fill="${GOLD}"/>`
-
-// 通常版：二重の外周 + 60目盛り + 12目盛り + 内周 + 六芒星
-const motifFull = [
-  ring(200, 5),
-  ring(182, 3),
-  ticks(184, 198, 60, 2.5),
-  ticks(150, 176, 12, 6),
-  ring(146, 3),
-  `<path d="${tri(146, 0)}${tri(146, Math.PI)}" fill="none" stroke="${GOLD}" stroke-width="3" opacity=".55"/>`,
-  hands(12),
-  center,
-].join('')
-
-// 小サイズ（favicon）用：細かい線は潰れるので太く・少なくする
-const motifSmall = [ring(196, 16), ticks(140, 172, 12, 14), hands(26), `<path d="${star5(46, 20)}" fill="${GOLD}"/>`].join('')
+// ストップウォッチの図柄。detail=false は小サイズ（favicon）用で、細かい目盛りを省く
+const motif = ({ detail = true } = {}) => {
+  const ringW = detail ? 34 : 44
+  const parts = [
+    // 竜頭（上のボタン）と、その付け根
+    `<rect x="${C - 34}" y="${CY - R - 92}" width="68" height="40" rx="14" fill="${FG}"/>`,
+    `<rect x="${C - 15}" y="${CY - R - 60}" width="30" height="44" fill="${FG}"/>`,
+    // 右上のラップボタン（45°方向に傾けて配置）
+    `<rect x="${C - 20}" y="${CY - R - 46}" width="40" height="34" rx="10" fill="${FG}" transform="rotate(45 ${C} ${CY})"/>`,
+    // 経過時間の扇形と、外枠のリング
+    `<path d="${sector(R - ringW / 2 - 14, 130)}" fill="${ACCENT}"/>`,
+    `<circle cx="${C}" cy="${CY}" r="${R}" fill="none" stroke="${FG}" stroke-width="${ringW}"/>`,
+  ]
+  if (detail) {
+    // 15秒ごとの4つの目盛り
+    const ticks = [0, 90, 180, 270].map((a) => `M${pt(R - 38, deg(a))}L${pt(R - 60, deg(a))}`).join('')
+    parts.push(`<path d="${ticks}" stroke="${FG}" stroke-width="14" stroke-linecap="round"/>`)
+  }
+  // 針と中心の軸
+  parts.push(
+    `<path d="M${C} ${CY}L${pt(R - (detail ? 56 : 46), deg(130))}" stroke="${FG}" stroke-width="${detail ? 18 : 28}" stroke-linecap="round"/>`,
+    `<circle cx="${C}" cy="${CY}" r="${detail ? 20 : 26}" fill="${FG}"/>`,
+  )
+  return parts.join('')
+}
 
 // scale: 図柄の縮小率（マスカブル／iOS 用に余白を確保） / rounded: 背景を角丸にするか
-const svg = ({ motif = motifFull, scale = 1, rounded = false } = {}) => {
+const svg = ({ detail = true, scale = 1, rounded = false } = {}) => {
   const t = scale === 1 ? '' : ` transform="translate(${C} ${C}) scale(${scale}) translate(-${C} -${C})"`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${defs}<rect width="512" height="512"${rounded ? ' rx="112"' : ''} fill="url(#bg)"/><g${t}>${motif}</g></svg>\n`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512"${rounded ? ' rx="112"' : ''} fill="${BG}"/><g${t}>${motif({ detail })}</g></svg>\n`
+}
+
+// リンク埋め込み（X・Discord・LINE など）用のプレビュー画像 1200x630
+const ogHtml = () => {
+  const icon = svg({ scale: 0.82, rounded: true })
+  return `<!doctype html><html><head>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;900&display=block" rel="stylesheet">
+<style>
+html,body{margin:0}
+body{width:1200px;height:630px;background:${BG};display:flex;align-items:center;gap:64px;padding:0 96px;box-sizing:border-box;
+  font-family:'M PLUS Rounded 1c',sans-serif;color:${FG}}
+img{width:340px;height:340px;flex:none;border-radius:76px;box-shadow:0 0 0 6px rgba(255,255,255,.18)}
+h1{margin:0;font-size:96px;font-weight:900;letter-spacing:.02em;line-height:1.05}
+p{margin:28px 0 0;font-size:36px;white-space:nowrap;font-weight:500;line-height:1.5;opacity:.92}
+.bar{width:120px;height:12px;border-radius:6px;background:${ACCENT};margin-top:32px}
+</style></head><body>
+<img src="data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}">
+<div><h1>WIZARD<br>TIMER</h1><div class="bar"></div><p>周回タイム計測に特化した<br>ストップウォッチ／ラップ計測アプリ</p></div>
+</body></html>`
 }
 
 const pub = (p) => fileURLToPath(new URL(`../public/${p}`, import.meta.url))
 
-writeFileSync(pub('favicon.svg'), svg({ motif: motifSmall, rounded: true }))
+writeFileSync(pub('favicon.svg'), svg({ detail: false, rounded: true }))
 
 const pngs = [
   ['pwa-192x192.png', svg({ rounded: true }), 192],
   ['pwa-512x512.png', svg({ rounded: true }), 512],
-  ['maskable-icon-512x512.png', svg({ scale: 0.8 }), 512], // 安全領域（中心80%の円）に収める
-  ['apple-touch-icon-180x180.png', svg({ scale: 0.94 }), 180], // 角丸は iOS が付ける
+  ['maskable-icon-512x512.png', svg({ scale: 0.78 }), 512], // 安全領域（中心80%の円）に収める
+  ['apple-touch-icon-180x180.png', svg({ scale: 0.92 }), 180], // 角丸は iOS が付ける
 ]
 
 // ESM は NODE_PATH を見ないため require 経由で読み込む（グローバル導入の Playwright にも対応）
@@ -79,5 +96,12 @@ for (const [out, content, size] of pngs) {
   )
   await page.screenshot({ path: pub(out), omitBackground: true })
 }
+
+// OGP 画像は Web フォントの読み込みを待ってから撮る
+await page.setViewportSize({ width: 1200, height: 630 })
+await page.setContent(ogHtml(), { waitUntil: 'networkidle' })
+await page.evaluate(() => document.fonts.ready)
+await page.screenshot({ path: pub('og-image.png') })
+
 await browser.close()
 console.log('icons generated')

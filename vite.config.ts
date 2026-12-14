@@ -13,11 +13,11 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'WIZARD TIMER',
-        short_name: 'WIZ TIMER',
+        short_name: 'WIZARD TIMER',
         description: '周回タイム計測に特化したストップウォッチ／ラップ計測アプリ',
         lang: 'ja',
         theme_color: '#4338ca',
-        background_color: '#14123f',
+        background_color: '#4338ca',
         display: 'standalone',
         orientation: 'any',
         start_url: '/wizard-timer/',
