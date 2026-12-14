@@ -51,7 +51,7 @@ npm run preview    # ビルド結果のプレビュー
 
 ## アプリアイコン
 
-時計と魔法のきらめきをモチーフにしたアイコンです。`scripts/generate-icons.mjs` で SVG / PNG を生成します。
+藍色のグラデーションに金の細線で描いた「時計の魔法陣」のアイコンです（Wiz Ranker とテイストを揃えています）。`scripts/generate-icons.mjs` で SVG / PNG を生成します。
 
 ```bash
 NODE_PATH=$(npm root -g) node scripts/generate-icons.mjs  # Playwright（Chromium）で PNG を書き出し

@@ -17,7 +17,7 @@ export default defineConfig({
         description: '周回タイム計測に特化したストップウォッチ／ラップ計測アプリ',
         lang: 'ja',
         theme_color: '#4338ca',
-        background_color: '#4338ca',
+        background_color: '#14123f',
         display: 'standalone',
         orientation: 'any',
         start_url: '/wizard-timer/',
