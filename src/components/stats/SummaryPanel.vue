@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
+import SlotBoundaryToggle from './SlotBoundaryToggle.vue'
 import SummaryChart from './SummaryChart.vue'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useSummary } from '@/composables/useSummary'
@@ -89,9 +90,13 @@ function downloadPreview(): void {
   <div>
     <div class="mb-1 flex items-center justify-between">
       <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">サマリ</h2>
-      <BaseButton variant="secondary" :disabled="isRendering" @click="openPreview">
-        {{ isRendering ? '作成中...' : '画像として保存' }}
-      </BaseButton>
+      <div class="flex items-center gap-2">
+        <!-- チケットモードのサマリは1枚ごとの集計で、区切りの影響を受けない -->
+        <SlotBoundaryToggle v-if="!isTicketMode" />
+        <BaseButton variant="secondary" size="sm" :disabled="isRendering" @click="openPreview">
+          {{ isRendering ? '作成中...' : '画像として保存' }}
+        </BaseButton>
+      </div>
     </div>
 
     <div ref="captureEl" class="space-y-4 py-2">

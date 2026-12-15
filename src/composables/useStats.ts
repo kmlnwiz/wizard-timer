@@ -1,7 +1,9 @@
 import { computed } from 'vue'
 import type { LapRecord } from '@/types/lap'
+import type { SlotBoundaryMinute } from '@/types/settings'
 import type { StatsResult } from '@/types/stats'
-import { getCurrentClock55SlotStart } from '@/utils/date'
+import { DAY_MS, getCurrentDayStart, getCurrentSlotStart } from '@/utils/date'
+import { aggregateLaps, type LapAggregate } from '@/utils/lapAggregate'
 import { computeLapSlotCounts, computePointsPerHourStats, type LapSlotCount } from '@/utils/lapSlots'
 import { computeTicketCounts, type TicketCount } from '@/utils/tickets'
 import { useClock } from './useClock'
@@ -26,30 +28,20 @@ const RANGE_SPECS: readonly RangeSpec[] = [
 ]
 
 /**
- * NN:55〜次の55分までの実測枠を基準に、指定枠数分を切り出す。
+ * 毎時 boundaryMinute 分で区切った実測枠を基準に、指定枠数分を切り出す。
  * offsetHours で終端を過去方向にずらせる(前の1時間 = offsetHours:1)。
  * 「今から何時間前」の連続的な巻き戻しではなく、実際の枠境界に揃えた実測値を対象にする。
  */
-function getPeriodBounds(hours: number, offsetHours: number, now: number): { startMs: number; endMs: number } {
-  const currentSlotStart = getCurrentClock55SlotStart(now)
+function getPeriodBounds(
+  hours: number,
+  offsetHours: number,
+  now: number,
+  boundaryMinute: SlotBoundaryMinute,
+): { startMs: number; endMs: number } {
+  const currentSlotStart = getCurrentSlotStart(now, boundaryMinute)
   const endMs = currentSlotStart + HOUR_MS - offsetHours * HOUR_MS
   const startMs = endMs - hours * HOUR_MS
   return { startMs, endMs }
-}
-
-/** ラップが数千件規模でも重くならないよう、平均・最速・最遅を1回の走査で求める */
-function aggregateLaps(laps: readonly LapRecord[]): Pick<StatsResult, 'averageLapMs' | 'fastestLapMs' | 'slowestLapMs'> {
-  if (laps.length === 0) return { averageLapMs: null, fastestLapMs: null, slowestLapMs: null }
-  // Math.min(...array) のスプレッドは大配列で低速・スタック溢れの恐れがあるため使わない。
-  let sum = 0
-  let min = Infinity
-  let max = -Infinity
-  for (const l of laps) {
-    sum += l.lapDurationMs
-    if (l.lapDurationMs < min) min = l.lapDurationMs
-    if (l.lapDurationMs > max) max = l.lapDurationMs
-  }
-  return { averageLapMs: sum / laps.length, fastestLapMs: min, slowestLapMs: max }
 }
 
 /** チケット1枚分の統計。ticket が無ければ空の統計を返す */
@@ -73,9 +65,9 @@ function computeTicketStats(
   }
 }
 
-/** 全チケットの統計。1枚あたりの平均・最高は、1時間を計測し終えたチケットだけを対象にする */
+/** チケットモードの全体統計。ラップの集計値は両モードの合算(overall)、1枚あたりの平均・最高は、1時間を計測し終えたチケットだけを対象にする */
 function computeAllTicketsStats(
-  laps: readonly LapRecord[],
+  overall: LapAggregate,
   tickets: readonly TicketCount[],
   pointsPerLap: number,
 ): StatsResult {
@@ -83,7 +75,7 @@ function computeAllTicketsStats(
   return {
     rangeLabel: '全体統計',
     showMaxHourly: true,
-    ...aggregateLaps(laps),
+    ...overall,
     periodStartMs: null,
     periodEndMs: null,
     maxPointsPerHour: points.maxPoints,
@@ -95,13 +87,19 @@ function computeAllTicketsStats(
 
 function computeStats(
   laps: readonly LapRecord[],
+  overall: LapAggregate,
   slots: readonly LapSlotCount[],
   spec: RangeSpec,
   now: number,
+  boundaryMinute: SlotBoundaryMinute,
   pointsPerLap: number,
 ): StatsResult {
-  const bounds = spec.hours === 'all' ? null : getPeriodBounds(spec.hours, spec.offsetHours, now)
-  const inRange = bounds === null ? [...laps] : laps.filter((l) => l.timestamp >= bounds.startMs && l.timestamp < bounds.endMs)
+  const bounds = spec.hours === 'all' ? null : getPeriodBounds(spec.hours, spec.offsetHours, now, boundaryMinute)
+  // 全体統計のラップ集計値は両モードの合算、期間別は選択中のモードのラップだけを対象にする
+  const aggregate =
+    bounds === null
+      ? overall
+      : aggregateLaps(laps.filter((l) => l.timestamp >= bounds.startMs && l.timestamp < bounds.endMs))
 
   // 終端は現在時刻ではなく実測枠の終点(例: 21:55開始なら22:55)で固定表示する
   const periodStartMs = bounds === null ? null : bounds.startMs
@@ -112,7 +110,7 @@ function computeStats(
   return {
     rangeLabel: spec.label,
     showMaxHourly: spec.showMaxHourly,
-    ...aggregateLaps(inRange),
+    ...aggregate,
     periodStartMs,
     periodEndMs,
     maxPointsPerHour: pointsStats.maxPoints,
@@ -122,9 +120,34 @@ function computeStats(
   }
 }
 
+/**
+ * 今日(dayStartMs から24時間)の統計。ラップの集計値は全体統計と同じく両モードの合算、
+ * 時速(1枚あたりの周回数)は選択中のモードの枠(チケットは開始時刻が今日のもの)を対象にする。
+ */
+function computeTodayStats(
+  allModeLaps: readonly LapRecord[],
+  slots: readonly LapSlotCount[],
+  dayStartMs: number,
+  pointsPerLap: number,
+): StatsResult {
+  const dayEndMs = dayStartMs + DAY_MS
+  const points = computePointsPerHourStats(slots, dayStartMs, dayEndMs, pointsPerLap)
+  return {
+    rangeLabel: '今日',
+    showMaxHourly: true,
+    ...aggregateLaps(allModeLaps.filter((l) => l.timestamp >= dayStartMs && l.timestamp < dayEndMs)),
+    periodStartMs: dayStartMs,
+    periodEndMs: dayEndMs,
+    maxPointsPerHour: points.maxPoints,
+    maxPointsPerHourLapCount: points.maxLapCount,
+    avgPointsPerHour: points.avgPoints,
+    avgPointsPerHourLapCount: points.avgLapCount,
+  }
+}
+
 export function useStats() {
   const { nowMs } = useClock()
-  const { laps } = useLapHistory()
+  const { laps, allModeLaps } = useLapHistory()
   const { settings } = useSettings()
   const { isTicketMode } = useMeasureMode()
 
@@ -132,10 +155,22 @@ export function useStats() {
   // 値が実際に変わったときだけ依存側が再評価されるVueのcomputedの性質を利用して間引く。
   const secondNow = computed(() => Math.floor(nowMs.value / 1000) * 1000)
 
-  // ラップ件数が多くてもO(N)で済むよう、スロット集計はlapsが変化したときだけ計算する
-  const lapSlots = computed(() => computeLapSlotCounts(laps.value))
+  // ラップ件数が多くてもO(N)で済むよう、スロット集計はlapsか区切りの設定が変化したときだけ計算する
+  const lapSlots = computed(() => computeLapSlotCounts(laps.value, settings.value.slotBoundaryMinute))
 
   const tickets = computed(() => computeTicketCounts(laps.value))
+
+  const overall = computed(() => aggregateLaps(allModeLaps.value))
+
+  const dayStartMs = computed(() => getCurrentDayStart(secondNow.value, settings.value.slotBoundaryMinute))
+  const todayStats = computed(() =>
+    computeTodayStats(
+      allModeLaps.value,
+      isTicketMode.value ? tickets.value.filter((t) => t.isComplete) : lapSlots.value,
+      dayStartMs.value,
+      settings.value.pointsPerLap,
+    ),
+  )
 
   const statsList = computed<StatsResult[]>(() => {
     const pointsPerLap = settings.value.pointsPerLap
@@ -144,10 +179,22 @@ export function useStats() {
       return [
         computeTicketStats(laps.value, list[list.length - 1], '直近のチケット', pointsPerLap),
         computeTicketStats(laps.value, list[list.length - 2], '前のチケット', pointsPerLap),
-        computeAllTicketsStats(laps.value, list, pointsPerLap),
+        todayStats.value,
+        computeAllTicketsStats(overall.value, list, pointsPerLap),
       ]
     }
-    return RANGE_SPECS.map((spec) => computeStats(laps.value, lapSlots.value, spec, secondNow.value, pointsPerLap))
+    const [current, previous, all] = RANGE_SPECS.map((spec) =>
+      computeStats(
+        laps.value,
+        overall.value,
+        lapSlots.value,
+        spec,
+        secondNow.value,
+        settings.value.slotBoundaryMinute,
+        pointsPerLap,
+      ),
+    )
+    return [current, previous, todayStats.value, all]
   })
 
   /** 最速・最遅の lapId を返す(強調表示用) */

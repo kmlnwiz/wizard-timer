@@ -34,7 +34,7 @@ function confirmReset(): void {
 
     <BaseModal :open="confirmOpen" title="全履歴をリセットしますか？" @close="confirmOpen = false">
       <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
-        {{ isTicketMode ? 'チケット' : '通常' }}モードで記録した全ラップ(オール集計を含む)が削除されます。この操作は取り消せません。
+        {{ isTicketMode ? 'チケット' : '通常' }}モードで記録した全ラップが削除されます(もう一方のモードの記録は残ります)。この操作は取り消せません。
       </p>
       <div class="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
         <p class="mb-2">

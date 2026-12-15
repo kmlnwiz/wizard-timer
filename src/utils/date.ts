@@ -1,3 +1,4 @@
+import type { SlotBoundaryMinute } from '@/types/settings'
 import { getJstParts } from './time'
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000
@@ -27,6 +28,7 @@ export function getNextMonday16(now: Date): number {
 }
 
 const HOUR_MS = 60 * 60 * 1000
+export const DAY_MS = 24 * HOUR_MS
 
 export interface EventHourSlot {
   startMs: number
@@ -69,14 +71,13 @@ function formatJstHourMinute(ms: number): string {
 }
 
 /**
- * イベント開始(金曜16:00)を起点に、NN:55〜次の55分までの枠で72区分を生成する。
- * 最初の区分のみ「金曜16:00〜16:55」の55分、以降は「H:55〜(H+1):55」の60分区切りで、
- * 最終区分は「月曜14:55〜15:55」となる。
- * ラベルは枠の終了時刻(集計が締まる時刻)を表す。
- * 例: 16:00〜16:55 → 「16:55」、20:55〜21:55 → 「21:55」、最終枠 → 「15:55」。
+ * イベント開始(金曜16:00)を起点に、毎時 boundaryMinute 分で区切った枠を72区分生成する。
+ * - 55分区切り: 最初の区分のみ「金曜16:00〜16:55」の55分、最終区分は「月曜14:55〜15:55」
+ * - 0分区切り: 「金曜16:00〜17:00」から「月曜15:00〜16:00」まで、すべて60分
+ * ラベルは枠の終了時刻(集計が締まる時刻)を表す。例: 20:55〜21:55 → 「21:55」。
  */
-export function getEventHourSlots(eventStartMs: number): EventHourSlot[] {
-  const firstBoundary = eventStartMs + 55 * 60 * 1000
+export function getEventHourSlots(eventStartMs: number, boundaryMinute: SlotBoundaryMinute): EventHourSlot[] {
+  const firstBoundary = eventStartMs + (boundaryMinute || 60) * 60 * 1000
   const slots: EventHourSlot[] = [
     { startMs: eventStartMs, endMs: firstBoundary, label: formatJstHourMinute(firstBoundary) },
   ]
@@ -94,15 +95,22 @@ const MINUTE_MS = 60 * 1000
 const BOUNDARY_OFFSET_MS = 55 * MINUTE_MS
 
 /**
- * 直近の「H:55」境界の epoch ms を返す(現在時刻を含む枠の開始時刻)。
+ * 現在時刻を含む枠の開始時刻(直近の「毎時 boundaryMinute 分」)の epoch ms を返す。
  * JSTは常にUTC+9時間(端数なし)のため、時内の分・秒の位置はUTC epoch演算だけで判定できる。
  */
-export function getCurrentClock55SlotStart(nowMs: number): number {
-  const minuteOfHourMs = nowMs % HOUR_MS
-  if (minuteOfHourMs >= BOUNDARY_OFFSET_MS) {
-    return nowMs - (minuteOfHourMs - BOUNDARY_OFFSET_MS)
-  }
-  return nowMs - minuteOfHourMs - (HOUR_MS - BOUNDARY_OFFSET_MS)
+export function getCurrentSlotStart(nowMs: number, boundaryMinute: SlotBoundaryMinute): number {
+  const offsetMs = boundaryMinute * MINUTE_MS
+  return Math.floor((nowMs - offsetMs) / HOUR_MS) * HOUR_MS + offsetMs
+}
+
+/**
+ * 現在の実測枠が属する「今日」の開始時刻の epoch ms を返す。終了は24時間後。
+ * 日付の変わり目で枠が分断されないよう枠の境界に揃える(グラフの日付線と同じ位置)。
+ * 55分区切りなら前日23:55、0分区切りなら当日0:00(JST)。
+ */
+export function getCurrentDayStart(nowMs: number, boundaryMinute: SlotBoundaryMinute): number {
+  const shiftMs = JST_OFFSET_MS + ((60 - boundaryMinute) % 60) * MINUTE_MS
+  return Math.floor((nowMs + shiftMs) / DAY_MS) * DAY_MS - shiftMs
 }
 
 /** 次の「H:55」境界までの残りms */

@@ -1,4 +1,5 @@
 import type { LapRecord } from '@/types/lap'
+import type { SlotBoundaryMinute } from '@/types/settings'
 import { getCurrentEventStart, getEventHourSlots } from './date'
 
 export interface LapSlotCount {
@@ -13,15 +14,19 @@ export interface LapSlotCount {
 const HOUR_MS = 60 * 60 * 1000
 
 /**
- * イベント(金曜16:00〜月曜16:00)のNN:55〜次の55分までの実測枠ごとに、
+ * イベント(金曜16:00〜月曜16:00)を毎時 boundaryMinute 分で区切った実測枠ごとに、
  * ラップ件数・平均ラップタイムを集計する。ラップの有無に関わらず常に72枠分を返す。
  * イベント開始は最新ラップの時刻から逆算する(ラップが無い場合は現在時刻を基準にする)。
  * ラップ件数が多くても O(N) で終わるよう、枠ごとにfilterするのではなく1回の走査で集計する。
  */
-export function computeLapSlotCounts(laps: readonly LapRecord[], now: number = Date.now()): LapSlotCount[] {
+export function computeLapSlotCounts(
+  laps: readonly LapRecord[],
+  boundaryMinute: SlotBoundaryMinute,
+  now: number = Date.now(),
+): LapSlotCount[] {
   const anchorTimestamp = laps.length > 0 ? laps[laps.length - 1].timestamp : now
   const eventStart = getCurrentEventStart(new Date(anchorTimestamp))
-  const slots = getEventHourSlots(eventStart)
+  const slots = getEventHourSlots(eventStart, boundaryMinute)
 
   const counts = new Array<number>(slots.length).fill(0)
   const sums = new Array<number>(slots.length).fill(0)

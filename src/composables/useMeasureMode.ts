@@ -11,8 +11,8 @@ const isTicketMode = computed(() => mode.value === 'ticket')
  * 履歴・ストップウォッチなど、計測モードごとに分けて保存するデータのキー。
  * 通常モードは従来のキーをそのまま使い、既存データを引き継ぐ。
  */
-export function modeStorageKey(baseKey: string): string {
-  return isTicketMode.value ? `${baseKey}:ticket` : baseKey
+export function modeStorageKey(baseKey: string, target: MeasureMode = mode.value): string {
+  return target === 'ticket' ? `${baseKey}:ticket` : baseKey
 }
 
 /** モードの切り替えは計測中の状態を壊さないよう useStopwatch の switchMode から行う */

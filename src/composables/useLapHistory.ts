@@ -21,6 +21,15 @@ const laps = shallowRef<LapRecord[]>(loadLaps())
 // 保存値が無い(旧バージョンからの移行)場合は最新ラップのセッションを引き継ぐ。
 const currentSessionId = shallowRef<string>(loadSessionId())
 
+// 選択していない方のモードの履歴。計測・編集の対象にはならず、両モードの合算にだけ使う
+const otherModeLaps = shallowRef<LapRecord[]>(loadOtherModeLaps())
+/** 通常・チケット両モードのラップ。モード間の並び順は時系列とは限らない */
+const allModeLaps = computed<readonly LapRecord[]>(() => [...otherModeLaps.value, ...laps.value])
+
+function loadOtherModeLaps(): LapRecord[] {
+  return loadJson<LapRecord[]>(modeStorageKey(STORAGE_KEYS.LAPS, isTicketMode.value ? 'event' : 'ticket'), [])
+}
+
 function loadLaps(): LapRecord[] {
   return loadJson<LapRecord[]>(modeStorageKey(STORAGE_KEYS.LAPS), [])
 }
@@ -55,6 +64,7 @@ watch(
   mode,
   () => {
     laps.value = loadLaps()
+    otherModeLaps.value = loadOtherModeLaps()
     currentSessionId.value = loadSessionId()
   },
   { flush: 'sync' },
@@ -250,6 +260,7 @@ export function useLapHistory() {
 
   return {
     laps: readonly(laps),
+    allModeLaps,
     currentSessionId: readonly(currentSessionId),
     recordedTicketCount,
     lapLabels,

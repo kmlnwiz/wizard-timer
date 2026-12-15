@@ -48,6 +48,10 @@ export function useSettings() {
     settings.value.ticketTotal = Math.min(MAX_TICKETS, Math.max(1, Math.floor(total)))
   }
 
+  function setSlotBoundaryMinute(minute: AppSettings['slotBoundaryMinute']): void {
+    settings.value.slotBoundaryMinute = minute
+  }
+
   return {
     settings: readonly(settings),
     setMeasureMode,
@@ -57,5 +61,6 @@ export function useSettings() {
     setDarkMode,
     setPointsPerLap,
     setTicketTotal,
+    setSlotBoundaryMinute,
   }
 }

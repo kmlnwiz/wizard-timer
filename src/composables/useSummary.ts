@@ -2,12 +2,14 @@ import { computed } from 'vue'
 import { useLapHistory } from './useLapHistory'
 import { useMeasureMode } from './useMeasureMode'
 import { useSettings } from './useSettings'
+import { aggregateLaps } from '@/utils/lapAggregate'
 import { computeLapSlotCounts, computePointsPerHourStats } from '@/utils/lapSlots'
 import { computeTicketCounts } from '@/utils/tickets'
 import { TICKET_DURATION_MS } from '@/constants/defaultSettings'
 
 const HOUR_MS = 60 * 60 * 1000
 
+/** 合計・平均・最速・最遅は両モードの合算、時速(1枚あたりの周回数)と完了枚数は選択中のモードの値 */
 export interface SummaryResult {
   totalElapsedMs: number
   /** 記録した総ラップ数 */
@@ -42,7 +44,7 @@ export interface HourlyLapCount {
 }
 
 export function useSummary() {
-  const { laps } = useLapHistory()
+  const { laps, allModeLaps } = useLapHistory()
   const { settings } = useSettings()
 
   const { isTicketMode } = useMeasureMode()
@@ -50,7 +52,9 @@ export function useSummary() {
   const tickets = computed(() => (isTicketMode.value ? computeTicketCounts(laps.value) : []))
   const completedTickets = computed(() => tickets.value.filter((t) => t.isComplete))
   // グラフの横軸。通常モードは1時間ごとの実測枠、チケットモードはチケット1枚ごと
-  const lapSlots = computed(() => (isTicketMode.value ? tickets.value : computeLapSlotCounts(laps.value)))
+  const lapSlots = computed(() => 
+    isTicketMode.value ? tickets.value : computeLapSlotCounts(laps.value, settings.value.slotBoundaryMinute),
+  )
 
   const hourlyLapCounts = computed<HourlyLapCount[]>(() =>
     lapSlots.value.map((slot) => ({ hourLabel: slot.label, count: slot.count, avgLapMs: slot.avgLapMs })),
@@ -58,36 +62,7 @@ export function useSummary() {
 
   const summary = computed<SummaryResult>(() => {
     const completedTicketCount = isTicketMode.value ? completedTickets.value.length : null
-    const totalElapsedMs = laps.value.reduce((sum, l) => sum + l.lapDurationMs, 0)
-
-    if (laps.value.length === 0) {
-      return {
-        totalElapsedMs,
-        totalLapCount: 0,
-        completedTicketCount,
-        averageLapMs: null,
-        fastestLapMs: null,
-        slowestLapMs: null,
-        maxPointsPerHour: null,
-        maxPointsPerHourLapCount: null,
-        maxPointsPerHourRecordCount: null,
-        avgPointsPerHour: null,
-        avgPointsPerHourLapCount: null,
-        theoreticalLapCount: null,
-        theoreticalPointsPerHour: null,
-      }
-    }
-
-    // 大配列でのスプレッド(Math.min(...))を避け、1回の走査で平均・最速・最遅を求める
-    let sum = 0
-    let fastestLapMs = Infinity
-    let slowestLapMs = -Infinity
-    for (const l of laps.value) {
-      sum += l.lapDurationMs
-      if (l.lapDurationMs < fastestLapMs) fastestLapMs = l.lapDurationMs
-      if (l.lapDurationMs > slowestLapMs) slowestLapMs = l.lapDurationMs
-    }
-    const averageLapMs = sum / laps.value.length
+    const { totalElapsedMs, averageLapMs, fastestLapMs, slowestLapMs } = aggregateLaps(allModeLaps.value)
 
     const pointsStats = computePointsPerHourStats(
       isTicketMode.value ? completedTickets.value : lapSlots.value,
@@ -98,7 +73,7 @@ export function useSummary() {
 
     const pointsPerLap = settings.value.pointsPerLap
     let theoreticalLapCount: number | null = null
-    if (fastestLapMs > 0) {
+    if (fastestLapMs !== null && fastestLapMs > 0) {
       theoreticalLapCount = isTicketMode.value
         ? Math.ceil(TICKET_DURATION_MS / fastestLapMs)
         : HOUR_MS / fastestLapMs
@@ -108,7 +83,7 @@ export function useSummary() {
 
     return {
       totalElapsedMs,
-      totalLapCount: laps.value.length,
+      totalLapCount: allModeLaps.value.length,
       completedTicketCount,
       averageLapMs,
       fastestLapMs,

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   darkMode: 'system',
   pointsPerLap: 0,
   ticketTotal: MAX_TICKETS,
+  slotBoundaryMinute: 55,
 }
 
 /** ラップ確定操作の連打防止クールダウン(ms) */

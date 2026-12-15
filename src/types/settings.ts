@@ -3,6 +3,9 @@ export type DarkModeSetting = 'system' | 'light' | 'dark'
 /** event: 通常(72時間イベント)の計測 / ticket: 1枚1時間のチケット単位の計測 */
 export type MeasureMode = 'event' | 'ticket'
 
+/** 統計の1時間枠を区切る分。55: NN:55〜次のNN:55 / 0: NN:00〜次のNN:00 */
+export type SlotBoundaryMinute = 55 | 0
+
 export interface AppSettings {
   measureMode: MeasureMode
   lapKey: string
@@ -15,4 +18,5 @@ export interface AppSettings {
   pointsPerLap: number
   /** 使えるチケットの合計枚数(使用済みを含む) */
   ticketTotal: number
+  slotBoundaryMinute: SlotBoundaryMinute
 }
