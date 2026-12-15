@@ -7,7 +7,7 @@ import { useLapHistory } from '@/composables/useLapHistory'
 import { useSettings } from '@/composables/useSettings'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { TICKET_DURATION_MS } from '@/constants/defaultSettings'
-import { formatDurationDHMS } from '@/utils/time'
+import { formatDurationDHMS, formatStopwatch } from '@/utils/time'
 
 /** 最終ラップの連打で次のチケットを誤って使わないよう、終了直後にボタンを無効にする時間 */
 const FINISH_LOCK_MS = 1000
@@ -23,10 +23,8 @@ const isOvertime = computed(() => elapsedMs.value >= TICKET_DURATION_MS)
 const progressStyle = computed(() => ({
   width: `${Math.min(100, (elapsedMs.value / TICKET_DURATION_MS) * 100)}%`,
 }))
-/** 残り0秒の表示と「1時間経過」の切り替わりを揃えるため、秒は切り上げる */
-const remainingText = computed(() =>
-  formatDurationDHMS(Math.ceil(Math.max(0, TICKET_DURATION_MS - elapsedMs.value) / 1000) * 1000),
-)
+/** 使用中のチケットの残り時間(1/100秒まで) */
+const remainingText = computed(() => formatStopwatch(Math.max(0, TICKET_DURATION_MS - elapsedMs.value)))
 
 const choiceLocked = ref(false)
 let lockTimer: ReturnType<typeof setTimeout> | undefined
