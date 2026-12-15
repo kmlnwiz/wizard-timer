@@ -55,21 +55,31 @@ const svg = ({ detail = true, scale = 1, rounded = false } = {}) => {
 }
 
 // リンク埋め込み（X・Discord・LINE など）用のプレビュー画像 1200x630
+// 構成: 明るい背景に、左上の小さなロゴ行・大きな計測タイム表示・ラップ風の説明。
+//   右下にストップウォッチの図柄を大きく、はみ出させて配置する（「アイコン左＋見出し右」の定番構成は避ける）
 const ogHtml = () => {
-  const icon = svg({ scale: 0.82, rounded: true })
+  // 白い部分を藍に塗り替えて、明るい背景の上でも見えるようにする
+  const watch = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${motif().replaceAll(FG, BG)}</svg>`
+  const logo = svg({ detail: false, rounded: true })
+  const b64 = (x) => Buffer.from(x).toString('base64')
   return `<!doctype html><html><head>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;900&display=block" rel="stylesheet">
 <style>
 html,body{margin:0}
-body{width:1200px;height:630px;background:${BG};display:flex;align-items:center;gap:64px;padding:0 96px;box-sizing:border-box;
-  font-family:'M PLUS Rounded 1c',sans-serif;color:${FG}}
-img{width:340px;height:340px;flex:none;border-radius:76px;box-shadow:0 0 0 6px rgba(255,255,255,.18)}
-h1{margin:0;font-size:96px;font-weight:900;letter-spacing:.02em;line-height:1.05}
-p{margin:28px 0 0;font-size:36px;white-space:nowrap;font-weight:500;line-height:1.5;opacity:.92}
-.bar{width:120px;height:12px;border-radius:6px;background:${ACCENT};margin-top:32px}
+body{width:1200px;height:630px;position:relative;overflow:hidden;background:#eef2ff;box-sizing:border-box;padding:64px 80px;
+  font-family:'M PLUS Rounded 1c',sans-serif;color:#1e1b4b}
+.watch{position:absolute;right:-110px;bottom:-150px;width:640px;height:640px;opacity:.95}
+.logo{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:900;letter-spacing:.06em;color:${BG}}
+.logo img{width:64px;height:64px}
+.time{margin-top:54px;font-size:150px;font-weight:700;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:${BG}}
+.time small{font-size:96px}
+.laps{margin-top:44px;display:flex;flex-direction:column;gap:12px;font-size:32px;font-weight:500}
+.laps span{display:inline-block;padding:6px 18px;border-radius:999px;background:#fff;border:3px solid #c7d2fe;width:fit-content}
 </style></head><body>
-<img src="data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}">
-<div><h1>WIZARD<br>TIMER</h1><div class="bar"></div><p>周回タイム計測に特化した<br>ストップウォッチ／ラップ計測アプリ</p></div>
+<img class="watch" src="data:image/svg+xml;base64,${b64(watch)}">
+<div class="logo"><img src="data:image/svg+xml;base64,${b64(logo)}">WIZARD TIMER</div>
+<div class="time">05:32<small>.18</small></div>
+<div class="laps"><span>周回タイム計測に特化した</span><span>ストップウォッチ／ラップ計測アプリ</span></div>
 </body></html>`
 }
 
