@@ -3,6 +3,7 @@ import type { LapRecord } from '@/types/lap'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 import { useLapHistory } from './useLapHistory'
+import { modeStorageKey, useMeasureMode } from './useMeasureMode'
 
 /** 「このラップの開始から何時間経過したか」を表示するための起点 */
 interface LapAnchor {
@@ -14,23 +15,41 @@ interface LapAnchor {
 /** 計測中(未記録)のラップを起点にしたときの lapId。ラップ記録時に実IDへ置き換える */
 export const CURRENT_LAP_ANCHOR_ID = '__current__'
 
-const anchor = shallowRef<LapAnchor | null>(loadJson<LapAnchor | null>(STORAGE_KEYS.LAP_ANCHOR, null))
+function loadAnchor(): LapAnchor | null {
+  return loadJson<LapAnchor | null>(modeStorageKey(STORAGE_KEYS.LAP_ANCHOR), null)
+}
 
-watch(anchor, (value) => {
-  saveJson(STORAGE_KEYS.LAP_ANCHOR, value)
-})
+const { mode } = useMeasureMode()
+const anchor = shallowRef<LapAnchor | null>(loadAnchor())
+
+watch(
+  anchor,
+  (value) => {
+    saveJson(modeStorageKey(STORAGE_KEYS.LAP_ANCHOR), value)
+  },
+  { flush: 'sync' },
+)
+
+watch(
+  mode,
+  () => {
+    anchor.value = loadAnchor()
+  },
+  { flush: 'sync' },
+)
 
 function lapStartAt(lap: LapRecord): number {
   return lap.timestamp - lap.lapDurationMs
 }
 
-const { laps } = useLapHistory()
+const { laps, lapLabels, currentLapLabel } = useLapHistory()
 
 // 全履歴消去などでラップが無くなったら起点も解除する
 watch(
-  () => laps.value.length,
-  (length) => {
-    if (length === 0) anchor.value = null
+  [() => laps.value.length, mode] as const,
+  ([length, newMode], [, oldMode]) => {
+    // モード切り替えで件数が変わっただけのときは、切り替え先の起点を残す
+    if (length === 0 && newMode === oldMode) anchor.value = null
   },
 )
 
@@ -56,8 +75,8 @@ export function useLapAnchor() {
 
   /** 表示用ラベル。例: 「ラップ30」。対象ラップが消えている場合は null */
   const anchorLabel = computed(() => {
-    if (isCurrentLapAnchor.value) return `ラップ${laps.value.length + 1}`
-    return anchorIndex.value >= 0 ? `ラップ${anchorIndex.value + 1}` : null
+    if (isCurrentLapAnchor.value) return currentLapLabel.value
+    return anchorIndex.value >= 0 ? lapLabels.value[anchorIndex.value] : null
   })
 
   function setAnchor(lap: LapRecord): void {

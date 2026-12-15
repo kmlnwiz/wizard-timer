@@ -1,8 +1,12 @@
-import { shallowRef, readonly, watch } from 'vue'
+import { shallowRef, computed, readonly, watch } from 'vue'
 import type { LapRecord } from '@/types/lap'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
+import { modeStorageKey, useMeasureMode } from './useMeasureMode'
 import { getMostRecentFriday16 } from '@/utils/date'
+import { MAX_TICKETS, TICKET_DURATION_MS } from '@/constants/defaultSettings'
+
+const { mode, isTicketMode } = useMeasureMode()
 
 function createSessionId(): string {
   return crypto.randomUUID()
@@ -11,27 +15,90 @@ function createSessionId(): string {
 // 配列は常に丸ごと差し替える(不変更新)運用のため shallowRef で十分。
 // ref(deep)だと数千件規模でラップ1件ずつがreactiveプロキシ化され、フィルタ・集計のたびに
 // プロキシ越しのプロパティアクセスが発生して著しく重くなるため避ける。
-const laps = shallowRef<LapRecord[]>(loadJson<LapRecord[]>(STORAGE_KEYS.LAPS, []))
+const laps = shallowRef<LapRecord[]>(loadLaps())
 // セッションIDはリロードをまたいで保持する。作り直すとリロード後の初回ラップが
 // 「別セッション」扱いになり、差分ではなく累積経過時間がラップタイムになってしまう。
 // 保存値が無い(旧バージョンからの移行)場合は最新ラップのセッションを引き継ぐ。
-const currentSessionId = shallowRef<string>(
-  loadJson<string | null>(STORAGE_KEYS.SESSION_ID, null) ??
-    laps.value[laps.value.length - 1]?.sessionId ??
-    createSessionId(),
-)
+const currentSessionId = shallowRef<string>(loadSessionId())
 
-watch(laps, (value) => {
-  saveJson(STORAGE_KEYS.LAPS, value)
-})
+function loadLaps(): LapRecord[] {
+  return loadJson<LapRecord[]>(modeStorageKey(STORAGE_KEYS.LAPS), [])
+}
+
+function loadSessionId(): string {
+  return (
+    loadJson<string | null>(modeStorageKey(STORAGE_KEYS.SESSION_ID), null) ??
+    laps.value[laps.value.length - 1]?.sessionId ??
+    createSessionId()
+  )
+}
+
+// 保存先のキーが計測モードで変わるため、変更は必ずその時点のモードのキーへ即時(sync)に保存する
+watch(
+  laps,
+  (value) => {
+    saveJson(modeStorageKey(STORAGE_KEYS.LAPS), value)
+  },
+  { flush: 'sync' },
+)
 
 watch(
   currentSessionId,
   (value) => {
-    saveJson(STORAGE_KEYS.SESSION_ID, value)
+    saveJson(modeStorageKey(STORAGE_KEYS.SESSION_ID), value)
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
+
+// 計測モードを切り替えたら、そのモードの履歴に差し替える
+watch(
+  mode,
+  () => {
+    laps.value = loadLaps()
+    currentSessionId.value = loadSessionId()
+  },
+  { flush: 'sync' },
+)
+
+interface LapPosition {
+  /** 何枚目のチケットか(1始まり)。通常モードでは使わない */
+  ticketNo: number
+  /** 通常モードでは通し番号、チケットモードではチケット内の周回番号(1始まり) */
+  lapNo: number
+}
+
+function formatLapLabel({ ticketNo, lapNo }: LapPosition): string {
+  return isTicketMode.value ? `${ticketNo}枚目-${lapNo}周` : `ラップ${lapNo}`
+}
+
+const lapPositions = computed<LapPosition[]>(() => {
+  let ticketNo = 0
+  let lapNo = 0
+  return laps.value.map((lap, i) => {
+    if (lap.sessionId !== laps.value[i - 1]?.sessionId) {
+      ticketNo += 1
+      if (isTicketMode.value) lapNo = 0
+    }
+    lapNo += 1
+    return { ticketNo, lapNo }
+  })
+})
+
+/** ラップを1周以上記録したチケットの枚数 */
+const recordedTicketCount = computed(() => lapPositions.value[lapPositions.value.length - 1]?.ticketNo ?? 0)
+
+/** 計測中(未記録)のラップの番号 */
+const currentLap = computed<LapPosition>(() => {
+  const last = lapPositions.value[lapPositions.value.length - 1] ?? { ticketNo: 0, lapNo: 0 }
+  const sameSession = laps.value[laps.value.length - 1]?.sessionId === currentSessionId.value
+  return {
+    ticketNo: sameSession ? last.ticketNo : last.ticketNo + 1,
+    lapNo: isTicketMode.value && !sameSession ? 1 : last.lapNo + 1,
+  }
+})
+
+const lapLabels = computed(() => lapPositions.value.map(formatLapLabel))
+const currentLapLabel = computed(() => formatLapLabel(currentLap.value))
 
 export function useLapHistory() {
   /**
@@ -134,7 +201,8 @@ export function useLapHistory() {
    * イベント開始(金曜16:00)から終了(月曜16:00)までの72時間分、全スロットを埋める。
    */
   function loadTestData(): void {
-    const sessionId = createSessionId()
+    let sessionId = createSessionId()
+    let completedTickets = 0
     const eventStart = getMostRecentFriday16(new Date())
     const endTimestamp = eventStart + 72 * 60 * 60 * 1000
 
@@ -171,6 +239,13 @@ export function useLapHistory() {
         lapDurationMs,
         sessionId,
       })
+
+      if (isTicketMode.value && elapsedMs >= TICKET_DURATION_MS) {
+        completedTickets += 1
+        if (completedTickets >= MAX_TICKETS) break
+        sessionId = createSessionId()
+        elapsedMs = 0
+      }
     }
 
     laps.value = generated
@@ -179,6 +254,11 @@ export function useLapHistory() {
 
   return {
     laps: readonly(laps),
+    currentSessionId: readonly(currentSessionId),
+    recordedTicketCount,
+    lapLabels,
+    currentLap,
+    currentLapLabel,
     addLap,
     splitLap,
     deleteLap,

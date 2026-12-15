@@ -1,6 +1,10 @@
 export type DarkModeSetting = 'system' | 'light' | 'dark'
 
+/** event: 通常(72時間イベント)の計測 / ticket: 1枚1時間のチケット単位の計測 */
+export type MeasureMode = 'event' | 'ticket'
+
 export interface AppSettings {
+  measureMode: MeasureMode
   lapKey: string
   /** 開始/停止トグルのキー。空文字は未設定 */
   toggleKey: string
@@ -9,4 +13,6 @@ export interface AppSettings {
   darkMode: DarkModeSetting
   /** 1周あたりのポイント。0は未設定扱い */
   pointsPerLap: number
+  /** 使えるチケットの合計枚数(使用済みを含む) */
+  ticketTotal: number
 }

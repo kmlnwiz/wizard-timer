@@ -4,23 +4,28 @@ import AppHeader from '@/components/layout/AppHeader.vue'
 import MobileTabBar, { type MobileTab } from '@/components/layout/MobileTabBar.vue'
 import StopwatchDisplay from '@/components/stopwatch/StopwatchDisplay.vue'
 import StopwatchControls from '@/components/stopwatch/StopwatchControls.vue'
+import TicketControls from '@/components/stopwatch/TicketControls.vue'
 import LapList from '@/components/laps/LapList.vue'
 import StatsPanel from '@/components/stats/StatsPanel.vue'
 import SummaryPanel from '@/components/stats/SummaryPanel.vue'
 import ClockPanel from '@/components/clock/ClockPanel.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
 import { useStopwatch } from '@/composables/useStopwatch'
+import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useKeyBindings } from '@/composables/useKeyBindings'
 import { useLapHistory } from '@/composables/useLapHistory'
 import { useWallpaper } from '@/composables/useWallpaper'
 
-const { isRunning, currentLapElapsedMs, canLap, toggle, resetElapsed, startFromZero, recordLap } = useStopwatch()
+const { isRunning, currentLapElapsedMs, canLap, toggle, resetElapsed, startFromZero, startTicket, recordLap } =
+  useStopwatch()
+const { isTicketMode } = useMeasureMode()
 const { laps } = useLapHistory()
 
 useKeyBindings({
   onLap: () => recordLap(),
-  onToggle: () => toggle(),
-  onStartFromZero: () => startFromZero(),
+  // チケットは途中で止められないため、どちらのキーも「チケットを使う」だけを行う
+  onToggle: () => (isTicketMode.value ? startTicket() : toggle()),
+  onStartFromZero: () => (isTicketMode.value ? startTicket() : startFromZero()),
 })
 
 const settingsOpen = ref(false)
@@ -80,7 +85,9 @@ function tabPanelClass(tab: MobileTab): string {
         class="shrink-0 space-y-3 border-b border-gray-200 px-4 pb-3 pt-3 dark:border-gray-800 md:col-start-1 md:row-start-1 md:border-gray-100 md:px-0 md:pt-0 dark:md:border-gray-800"
       >
         <StopwatchDisplay :current-lap-elapsed-ms="currentLapElapsedMs" :is-running="isRunning" />
+        <TicketControls v-if="isTicketMode" />
         <StopwatchControls
+          v-else
           :is-running="isRunning"
           :can-lap="canLap"
           :current-lap-elapsed-ms="currentLapElapsedMs"

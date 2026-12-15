@@ -1,3 +1,4 @@
+import type { MeasureMode } from '@/types/settings'
 import { formatLapDuration } from '@/utils/time'
 
 /** サマリ・ラップ統計で共通利用するラベル文言 */
@@ -12,6 +13,19 @@ export const STATS_LABELS = {
   maxHourly: '最高時速',
   theoreticalHourly: '理論時速',
 } as const
+
+/** チケットモードのラベル。時速の代わりにチケット1枚あたりの周回数を表す */
+const TICKET_STATS_LABELS = {
+  ...STATS_LABELS,
+  avgHourly: '平均周回/枚',
+  hourly: '周回数',
+  maxHourly: '最高周回/枚',
+  theoreticalHourly: '理論周回/枚',
+} as const
+
+export function getStatsLabels(mode: MeasureMode) {
+  return mode === 'ticket' ? TICKET_STATS_LABELS : STATS_LABELS
+}
 
 /** 概念ごとの文字色。両コンポーネントで同じ意味には同じ色を使う */
 export const STATS_COLORS = {
@@ -68,6 +82,14 @@ export function formatMaxHourlySub(
   const parts: string[] = []
   if (points !== null && lapCount !== null) parts.push(formatLapSpeed(lapCount))
   if (recordCount !== null) parts.push(`${nf.format(recordCount)}回`)
+  return parts.length ? `（${parts.join('・')}）` : ''
+}
+
+/** チケットモードの補足。ポイント設定時のポイント換算と、あれば記録枚数を併記する */
+export function formatTicketSub(points: number | null, recordCount: number | null = null): string {
+  const parts: string[] = []
+  if (points !== null) parts.push(`${nf.format(Math.round(points))}pt`)
+  if (recordCount !== null) parts.push(`${nf.format(recordCount)}枚`)
   return parts.length ? `（${parts.join('・')}）` : ''
 }
 

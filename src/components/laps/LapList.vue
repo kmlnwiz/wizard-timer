@@ -7,15 +7,18 @@ import LapDeleteDialog from './LapDeleteDialog.vue'
 import { useLapHistory } from '@/composables/useLapHistory'
 import { useStats } from '@/composables/useStats'
 import { useStopwatch } from '@/composables/useStopwatch'
+import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useLapAnchor } from '@/composables/useLapAnchor'
 import { formatLapDuration } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
 
 const PAGE_SIZE = 200
 
-const { laps, splitLap, deleteLap, deleteLapCompletely } = useLapHistory()
+const { laps, lapLabels, currentLapLabel, currentSessionId, splitLap, deleteLap, deleteLapCompletely } =
+  useLapHistory()
 const { fastestSlowestLapIds } = useStats()
-const { absorbIntoCurrentLap, isRunning, currentLapElapsedMs } = useStopwatch()
+const { absorbIntoCurrentLap, isRunning, ticketFinished, currentLapElapsedMs } = useStopwatch()
+const { isTicketMode } = useMeasureMode()
 const { anchor, toggleAnchor, isCurrentLapAnchor, toggleCurrentLapAnchor } = useLapAnchor()
 
 // 計測中、または停止中でも進行中ラップに時間が残っていれば先頭に「計測中のラップ」を出す
@@ -47,6 +50,15 @@ function showMore(): void {
 
 const splitTarget = ref<LapRecord | null>(null)
 const deleteTarget = ref<LapRecord | null>(null)
+
+/** チケットモードでは、同じチケット内に次のラップ(計測中を含む)があるときだけ合算できる */
+const canMergeDelete = computed(() => {
+  const target = deleteTarget.value
+  if (!target || !isTicketMode.value) return true
+  const next = laps.value[laps.value.findIndex((l) => l.id === target.id) + 1]
+  if (next) return next.sessionId === target.sessionId
+  return target.sessionId === currentSessionId.value && (isRunning.value || ticketFinished.value)
+})
 
 function onSplitConfirm(n: number): void {
   if (splitTarget.value) splitLap(splitTarget.value.id, n)
@@ -92,7 +104,7 @@ function onTrueDelete(): void {
           :class="isCurrentLapAnchor ? 'font-semibold text-orange-700 dark:text-indigo-300' : 'text-indigo-600 dark:text-indigo-300'"
         >
           <i v-if="isCurrentLapAnchor" class="bi bi-flag-fill"></i>
-          ラップ{{ laps.length + 1 }}
+          {{ currentLapLabel }}
           <span class="text-[10px] sm:text-xs">({{ isRunning ? '計測中' : '停止中' }})</span>
         </span>
         <span class="shrink-0 text-base font-semibold text-indigo-700 dark:text-indigo-200 sm:text-lg">
@@ -103,7 +115,7 @@ function onTrueDelete(): void {
         v-for="entry in displayedLaps"
         :key="entry.lap.id"
         :lap="entry.lap"
-        :index="entry.index"
+        :label="lapLabels[entry.index]"
         :is-fastest="entry.lap.id === fastestSlowestLapIds.fastestId"
         :is-slowest="entry.lap.id === fastestSlowestLapIds.slowestId"
         :is-anchor="entry.lap.id === anchor?.lapId"
@@ -124,6 +136,7 @@ function onTrueDelete(): void {
     <LapSplitDialog :lap="splitTarget" @close="splitTarget = null" @confirm="onSplitConfirm" />
     <LapDeleteDialog
       :lap="deleteTarget"
+      :can-merge="canMergeDelete"
       @close="deleteTarget = null"
       @merge-delete="onMergeDelete"
       @true-delete="onTrueDelete"

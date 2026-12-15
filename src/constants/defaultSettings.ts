@@ -1,12 +1,20 @@
 import type { AppSettings } from '@/types/settings'
 
+/** 設定できるチケット枚数の上限 */
+export const MAX_TICKETS = 52
+
 export const DEFAULT_SETTINGS: AppSettings = {
+  measureMode: 'event',
   lapKey: ' ',
   toggleKey: '',
   startFromZeroKey: '',
   darkMode: 'system',
   pointsPerLap: 0,
+  ticketTotal: MAX_TICKETS,
 }
 
 /** ラップ確定操作の連打防止クールダウン(ms) */
 export const LAP_COOLDOWN_MS = 3000
+
+/** チケット1枚の時間(ms)。これを超えた周回の記録でチケット終了になる */
+export const TICKET_DURATION_MS = 60 * 60 * 1000

@@ -6,7 +6,7 @@ import TabularDigits from '@/components/ui/TabularDigits.vue'
 
 const props = defineProps<{
   lap: LapRecord
-  index: number
+  label: string
   isFastest: boolean
   isSlowest: boolean
   isAnchor: boolean
@@ -38,7 +38,7 @@ const durationClass = computed(() => {
         :class="isAnchor ? 'font-semibold text-orange-700 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-400'"
       >
         <i v-if="isAnchor" class="bi bi-flag-fill"></i>
-        ラップ{{ index + 1 }}
+        {{ label }}
       </span>
       <span class="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
         <span class="order-2 text-[10px] text-gray-400 dark:text-gray-500 sm:order-1 sm:text-xs">

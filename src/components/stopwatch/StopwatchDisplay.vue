@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { formatStopwatch, formatJstClock } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
 import { useLapAnchor } from '@/composables/useLapAnchor'
+import { useMeasureMode } from '@/composables/useMeasureMode'
+import { useStopwatch } from '@/composables/useStopwatch'
 import { useClock } from '@/composables/useClock'
 
 const props = defineProps<{ currentLapElapsedMs: number; isRunning: boolean }>()
@@ -10,7 +12,14 @@ const props = defineProps<{ currentLapElapsedMs: number; isRunning: boolean }>()
 const { anchorStartAt, anchorLabel, clearAnchor } = useLapAnchor()
 const { nowMs } = useClock()
 
-const stateLabel = computed(() => (props.isRunning ? '計測中' : '停止中'))
+const { isTicketMode } = useMeasureMode()
+const { ticketFinished } = useStopwatch()
+
+const stateLabel = computed(() => {
+  if (props.isRunning) return '計測中'
+  if (!isTicketMode.value) return '停止中'
+  return ticketFinished.value ? 'チケット終了' : '待機中'
+})
 
 /** 起点の名前。対象ラップが分割などで消えている場合は開始時刻で示す */
 const anchorName = computed(() => {

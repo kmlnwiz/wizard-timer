@@ -1,7 +1,7 @@
 import { ref, readonly, watch } from 'vue'
 import type { AppSettings } from '@/types/settings'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
-import { DEFAULT_SETTINGS } from '@/constants/defaultSettings'
+import { DEFAULT_SETTINGS, MAX_TICKETS } from '@/constants/defaultSettings'
 import { loadJson, saveJson } from './useLocalStorage'
 
 const settings = ref<AppSettings>({
@@ -18,6 +18,10 @@ watch(
 )
 
 export function useSettings() {
+  function setMeasureMode(mode: AppSettings['measureMode']): void {
+    settings.value.measureMode = mode
+  }
+
   function setLapKey(key: string): void {
     settings.value.lapKey = key
   }
@@ -38,12 +42,20 @@ export function useSettings() {
     settings.value.pointsPerLap = points
   }
 
+  /** 1〜上限枚数の整数に丸めて保存する。数値でなければ無視する */
+  function setTicketTotal(total: number): void {
+    if (!Number.isFinite(total)) return
+    settings.value.ticketTotal = Math.min(MAX_TICKETS, Math.max(1, Math.floor(total)))
+  }
+
   return {
     settings: readonly(settings),
+    setMeasureMode,
     setLapKey,
     setToggleKey,
     setStartFromZeroKey,
     setDarkMode,
     setPointsPerLap,
+    setTicketTotal,
   }
 }

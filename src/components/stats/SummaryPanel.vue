@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
 import SummaryChart from './SummaryChart.vue'
+import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useSummary } from '@/composables/useSummary'
 import { formatHoursMinutes, formatFileTimestamp } from '@/utils/time'
 import {
-  STATS_LABELS,
+  getStatsLabels,
   STATS_COLORS,
   formatLapTime,
   formatLapCount,
@@ -15,9 +16,36 @@ import {
   formatAvgHourlySub,
   formatMaxHourlySub,
   formatTheoreticalHourlySub,
+  formatTicketSub,
 } from '@/utils/statsDisplay'
 
 const { summary, hourlyLapCounts } = useSummary()
+const { mode, isTicketMode } = useMeasureMode()
+const labels = computed(() => getStatsLabels(mode.value))
+
+// 通常モードは時速(ポイント優先)、チケットモードは1枚あたりの周回数を主表示にする
+const avgDisplay = computed(() => {
+  const { avgPointsPerHour: points, avgPointsPerHourLapCount: count } = summary.value
+  return isTicketMode.value
+    ? { main: formatHourlySpeed(null, count, 1), sub: formatTicketSub(points) }
+    : { main: formatHourlySpeed(points, count, 1), sub: formatAvgHourlySub(points, count) }
+})
+const maxDisplay = computed(() => {
+  const {
+    maxPointsPerHour: points,
+    maxPointsPerHourLapCount: count,
+    maxPointsPerHourRecordCount: recordCount,
+  } = summary.value
+  return isTicketMode.value
+    ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points, recordCount) }
+    : { main: formatHourlySpeed(points, count), sub: formatMaxHourlySub(points, count, recordCount) }
+})
+const theoreticalDisplay = computed(() => {
+  const { theoreticalPointsPerHour: points, theoreticalLapCount: count, fastestLapMs } = summary.value
+  return isTicketMode.value
+    ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points) }
+    : { main: formatHourlySpeed(points, count), sub: formatTheoreticalHourlySub(count, fastestLapMs) }
+})
 
 const captureEl = ref<HTMLElement | null>(null)
 const isRendering = ref(false)
@@ -69,58 +97,54 @@ function downloadPreview(): void {
     <div ref="captureEl" class="space-y-4 py-2">
       <dl class="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.totalElapsed }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.totalElapsed }}</dt>
           <dd class="text-base font-bold" :class="STATS_COLORS.neutral">
             <TabularDigits :text="formatHoursMinutes(summary.totalElapsedMs)" />
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.totalLapCount }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.totalLapCount }}</dt>
           <dd class="text-base font-bold" :class="STATS_COLORS.neutral">
             <TabularDigits :text="formatLapCount(summary.totalLapCount)" />
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.averageLap }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.averageLap }}</dt>
           <dd class="text-base font-bold" :class="STATS_COLORS.neutral">
             <TabularDigits :text="formatLapTime(summary.averageLapMs)" />
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.fastestLap }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.fastestLap }}</dt>
           <dd class="text-base font-bold" :class="STATS_COLORS.fastest">
             <TabularDigits :text="formatLapTime(summary.fastestLapMs)" />
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.avgHourly }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.avgHourly }}</dt>
           <dd class="whitespace-nowrap text-base font-bold" :class="STATS_COLORS.neutral">
-            <TabularDigits :text="formatHourlySpeed(summary.avgPointsPerHour, summary.avgPointsPerHourLapCount, 1)" />
-            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{
-              formatAvgHourlySub(summary.avgPointsPerHour, summary.avgPointsPerHourLapCount)
-            }}</span>
+            <TabularDigits :text="avgDisplay.main" />
+            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ avgDisplay.sub }}</span>
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.maxHourly }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.maxHourly }}</dt>
           <dd class="whitespace-nowrap text-base font-bold" :class="STATS_COLORS.maxHourly">
-            <TabularDigits :text="formatHourlySpeed(summary.maxPointsPerHour, summary.maxPointsPerHourLapCount)" />
-            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{
-              formatMaxHourlySub(
-                summary.maxPointsPerHour,
-                summary.maxPointsPerHourLapCount,
-                summary.maxPointsPerHourRecordCount,
-              )
-            }}</span>
+            <TabularDigits :text="maxDisplay.main" />
+            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ maxDisplay.sub }}</span>
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ STATS_LABELS.theoreticalHourly }}</dt>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ labels.theoreticalHourly }}</dt>
           <dd class="whitespace-nowrap text-base font-bold" :class="STATS_COLORS.theoretical">
-            <TabularDigits :text="formatHourlySpeed(summary.theoreticalPointsPerHour, summary.theoreticalLapCount)" />
-            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{
-              formatTheoreticalHourlySub(summary.theoreticalLapCount, summary.fastestLapMs)
-            }}</span>
+            <TabularDigits :text="theoreticalDisplay.main" />
+            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ theoreticalDisplay.sub }}</span>
+          </dd>
+        </div>
+        <div v-if="summary.completedTicketCount !== null">
+          <dt class="text-xs text-gray-500 dark:text-gray-400">完了チケット</dt>
+          <dd class="text-base font-bold" :class="STATS_COLORS.neutral">
+            <TabularDigits :text="`${summary.completedTicketCount}枚`" />
           </dd>
         </div>
       </dl>

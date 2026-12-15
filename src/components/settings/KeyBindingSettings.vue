@@ -39,7 +39,7 @@ function startListening(target: BindingTarget): void {
 const rows: { target: BindingTarget; label: string }[] = [
   { target: "lapKey", label: "ラップ" },
   { target: "toggleKey", label: "開始/停止" },
-  { target: "startFromZeroKey", label: "0秒から開始" },
+  { target: "startFromZeroKey", label: "0秒から開始 / チケットを使う" },
 ];
 
 function currentKey(target: BindingTarget): string {

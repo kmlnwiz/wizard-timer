@@ -13,9 +13,11 @@ import {
 } from 'chart.js'
 import type { HourlyLapCount } from '@/composables/useSummary'
 import { useSettings } from '@/composables/useSettings'
+import { useMeasureMode } from '@/composables/useMeasureMode'
 import { formatHourlySpeed } from '@/utils/statsDisplay'
 
 const { settings } = useSettings()
+const { isTicketMode } = useMeasureMode()
 
 Chart.register(
   BarController,
@@ -104,7 +106,7 @@ function buildChart(): void {
       maintainAspectRatio: false,
       animation: false,
       scales: {
-        x: { title: { display: true, text: '時刻(JST)' } },
+        x: { title: { display: true, text: isTicketMode.value ? 'チケット' : '時刻(JST)' } },
         y: {
           position: 'left',
           title: { display: true, text: '周回数' },
@@ -122,12 +124,13 @@ function buildChart(): void {
         legend: { display: true, position: 'bottom' },
         tooltip: {
           callbacks: {
-            // 周回数の項目に「時速」を併記する(周回数=その枠の時速)
+            // 周回数の項目に「時速」を併記する(周回数=その枠の時速)。チケットモードはポイント換算のみ
             afterLabel: (ctx) => {
               if (ctx.dataset.label !== '周回数') return undefined
               const count = props.series[ctx.dataIndex]?.count ?? 0
               const pointsPerLap = settings.value.pointsPerLap
               const points = pointsPerLap > 0 ? Math.floor(count) * pointsPerLap : null
+              if (isTicketMode.value) return points !== null ? `ポイント: ${formatHourlySpeed(points, count)}` : undefined
               return `時速: ${formatHourlySpeed(points, count)}`
             },
           },

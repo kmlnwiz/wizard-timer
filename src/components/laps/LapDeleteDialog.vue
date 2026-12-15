@@ -3,7 +3,11 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import type { LapRecord } from '@/types/lap'
 
-defineProps<{ lap: LapRecord | null }>()
+defineProps<{
+  lap: LapRecord | null
+  /** 合算先のラップがあるか(チケットをまたぐ合算はできない) */
+  canMerge: boolean
+}>()
 const emit = defineEmits<{ close: []; mergeDelete: []; trueDelete: [] }>()
 </script>
 
@@ -12,6 +16,7 @@ const emit = defineEmits<{ close: []; mergeDelete: []; trueDelete: [] }>()
     <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">削除方法を選んでください。</p>
     <div class="mb-4 space-y-3">
       <button
+        v-if="canMerge"
         type="button"
         class="w-full rounded-md border border-gray-200 p-3 text-left hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-700"
         @click="emit('mergeDelete')"
