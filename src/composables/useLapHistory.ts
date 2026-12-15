@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 import { modeStorageKey, useMeasureMode } from './useMeasureMode'
 import { getMostRecentFriday16 } from '@/utils/date'
-import { MAX_TICKETS, TICKET_DURATION_MS } from '@/constants/defaultSettings'
+import { MAX_TICKETS, MIN_SPLIT_LAP_MS, TICKET_DURATION_MS } from '@/constants/defaultSettings'
 
 const { mode, isTicketMode } = useMeasureMode()
 
@@ -103,17 +103,11 @@ const currentLapLabel = computed(() => formatLapLabel(currentLap.value))
 export function useLapHistory() {
   /**
    * 新規ラップを追加する。elapsedMs はストップウォッチ開始からの累積経過時間。
-   * lapDurationMs は直前ラップからの差分。
+   * lapDurationMs は画面に表示している「計測中のラップ」の時間(= elapsedMs - ラップ起点)。
+   * 直前ラップの elapsedMs との差分で計算すると、末尾ラップを「完全に削除」した直後に
+   * 消したはずの時間が次のラップに加算されてしまうため、呼び出し側から明示的に受け取る。
    */
-  function addLap(elapsedMs: number): LapRecord {
-    const previous = laps.value[laps.value.length - 1]
-    // 差分は同一セッション内の直前ラップに対してのみ計算する。
-    // セッションをまたぐと(0秒から開始した直後など)過去セッションの大きな
-    // elapsedMs との差分でマイナスになるため、新セッションの初回ラップは
-    // elapsedMs をそのまま採用する。
-    const sameSession = previous?.sessionId === currentSessionId.value
-    const lapDurationMs = sameSession ? elapsedMs - previous.elapsedMs : elapsedMs
-
+  function addLap(elapsedMs: number, lapDurationMs: number): LapRecord {
     const record: LapRecord = {
       id: crypto.randomUUID(),
       timestamp: Date.now(),
@@ -133,6 +127,8 @@ export function useLapHistory() {
 
     const target = laps.value[index]
     const splitDuration = target.lapDurationMs / n
+    // 1件あたりが短すぎる分割は入力ミスとみなして受け付けない(ダイアログ側でも無効化済み)
+    if (splitDuration <= MIN_SPLIT_LAP_MS) return
     const baseElapsed = target.elapsedMs - target.lapDurationMs
     const baseTimestamp = target.timestamp - target.lapDurationMs
 

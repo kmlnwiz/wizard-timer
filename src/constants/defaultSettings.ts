@@ -18,3 +18,6 @@ export const LAP_COOLDOWN_MS = 3000
 
 /** チケット1枚の時間(ms)。これを超えた周回の記録でチケット終了になる */
 export const TICKET_DURATION_MS = 60 * 60 * 1000
+
+/** 分割後の1件あたりのラップタイムがこの値以下になる分割は禁止する(現実的にあり得ない短さ) */
+export const MIN_SPLIT_LAP_MS = 30000

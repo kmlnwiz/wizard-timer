@@ -193,7 +193,7 @@ export function useStopwatch() {
   function recordLap(): void {
     if (!canLap.value) return
     tick()
-    const record = addLap(elapsedMs.value)
+    const record = addLap(elapsedMs.value, elapsedMs.value - lapBaselineMs.value)
     bindCurrentLapAnchor(record)
     lapBaselineMs.value = elapsedMs.value
     lastLapAt.value = Date.now()
