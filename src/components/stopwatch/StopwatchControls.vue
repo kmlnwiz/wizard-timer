@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { useSettings } from "@/composables/useSettings";
 
 const props = defineProps<{
@@ -18,6 +18,33 @@ const { settings } = useSettings();
 const lapKeyLabel = computed(() =>
   settings.value.lapKey === " " ? "スペース" : settings.value.lapKey,
 );
+
+/**
+ * 「0秒からスタート」は新しい計測セッションを始めてしまうため、誤タップ対策として2度押しで確定する。
+ * 1回目のタップで確認状態(armed)にし、ARM_TIMEOUT_MS 以内にもう一度押されたときだけ実行する。
+ */
+const ARM_TIMEOUT_MS = 3000;
+const zeroArmed = ref(false);
+let armTimer: ReturnType<typeof setTimeout> | undefined;
+
+function disarmZero(): void {
+  clearTimeout(armTimer);
+  zeroArmed.value = false;
+}
+
+function onStartFromZeroClick(): void {
+  if (zeroArmed.value) {
+    disarmZero();
+    emit("startFromZero");
+    return;
+  }
+  zeroArmed.value = true;
+  armTimer = setTimeout(disarmZero, ARM_TIMEOUT_MS);
+}
+
+// 開始/停止を操作したら確認状態は取り消す(確認待ちのまま残らないように)
+watch(() => props.isRunning, disarmZero);
+onUnmounted(disarmZero);
 
 // 停止中でも経過秒数が残っている場合は「開始」ではなく「再開」と表示する
 const toggleLabel = computed(() =>
@@ -56,15 +83,23 @@ const toggleLabel = computed(() =>
       </button>
     </div>
 
-    <!-- 補助操作は小さめに -->
-    <div class="flex justify-center gap-2">
+    <!--
+      補助操作は小さめに。高さは h-8 固定(チケットモードの補助行と同じ高さにして、
+      モードを切り替えてもボタンエリア全体の高さが変わらないようにする)
+    -->
+    <div class="flex h-8 justify-center gap-2">
       <button
         v-if="!isRunning"
         type="button"
-        class="h-8 rounded-full bg-gray-100 px-4 text-xs font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-        @click="emit('startFromZero')"
+        class="h-8 rounded-full px-4 text-xs font-medium transition-colors"
+        :class="
+          zeroArmed
+            ? 'bg-amber-500 text-white hover:bg-amber-400'
+            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
+        "
+        @click="onStartFromZeroClick"
       >
-        0秒からスタート
+        {{ zeroArmed ? "もう一度押して0秒から開始" : "0秒からスタート" }}
       </button>
       <button
         type="button"
