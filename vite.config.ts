@@ -10,6 +10,8 @@ export default defineConfig({
     VitePWA({
       // 新しいバージョンをデプロイしたら、次回起動時に自動で差し替える
       registerType: 'autoUpdate',
+      // main.ts で registerSW() を呼ぶので、自動挿入の registerSW.js は使わない
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'WIZARD TIMER',

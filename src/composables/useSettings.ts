@@ -14,7 +14,8 @@ watch(
   (value) => {
     saveJson(STORAGE_KEYS.SETTINGS, value)
   },
-  { deep: true },
+  // 変更した瞬間に保存する(直後に再読み込み・アプリ終了しても計測モードなどが失われないように)
+  { deep: true, flush: 'sync' },
 )
 
 export function useSettings() {
