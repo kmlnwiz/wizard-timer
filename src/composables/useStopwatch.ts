@@ -20,6 +20,8 @@ interface StopwatchPersisted {
   lapBaselineMs: number
   /** チケットが終了し、次のチケットを使うかの選択待ちか(旧バージョンの保存値には無い) */
   ticketFinished?: boolean
+  /** 最後にラップを記録した時刻(epoch ms)。リロード後も連打防止のクールダウンを続けるため */
+  lastLapAt?: number | null
 }
 
 const isRunning = ref(false)
@@ -42,6 +44,7 @@ function persist(): void {
     elapsedMs: elapsedMs.value,
     lapBaselineMs: lapBaselineMs.value,
     ticketFinished: ticketFinished.value,
+    lastLapAt: lastLapAt.value,
   }
   saveJson(modeStorageKey(STORAGE_KEYS.STOPWATCH), state)
 }
@@ -66,7 +69,7 @@ function stopInterval(): void {
 function restore(): void {
   const saved = loadJson<StopwatchPersisted | null>(modeStorageKey(STORAGE_KEYS.STOPWATCH), null)
   stopInterval()
-  lastLapAt.value = null
+  lastLapAt.value = saved?.lastLapAt ?? null
   startedAt = saved?.startedAt ?? 0
   lapBaselineMs.value = saved?.lapBaselineMs ?? 0
   ticketFinished.value = saved?.ticketFinished ?? false
