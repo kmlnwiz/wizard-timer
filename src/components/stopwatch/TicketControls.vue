@@ -126,7 +126,7 @@ watch(isRunning, (running) => {
       </p>
 
       <p v-else-if="remainingTickets === 0" class="w-full text-center text-xs leading-4 text-gray-500 dark:text-gray-400">
-        チケットをすべて使いました。設定で合計枚数を増やすか、「全履歴リセット」で最初から計測できます。
+        チケットをすべて使いました。設定で残り枚数を変更するか、「全履歴リセット」で最初から計測できます。
       </p>
       <p v-else class="w-full text-center text-xs leading-4 text-gray-500 dark:text-gray-400">
         押すと同時に1周目の計測を開始します（1枚 = 1時間）

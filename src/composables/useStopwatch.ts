@@ -1,6 +1,6 @@
 import { ref, computed, readonly, watch } from 'vue'
 import type { MeasureMode } from '@/types/settings'
-import { LAP_COOLDOWN_MS, TICKET_DURATION_MS } from '@/constants/defaultSettings'
+import { LAP_COOLDOWN_MS, MAX_TICKETS, TICKET_DURATION_MS } from '@/constants/defaultSettings'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 import { useLapHistory } from './useLapHistory'
@@ -89,15 +89,24 @@ watch(mode, restore, { flush: 'sync' })
 export function useStopwatch() {
   const { addLap, startNewSession, recordedTicketCount, currentLap } = useLapHistory()
   const { bindCurrentLapAnchor, isCurrentLapAnchor, clearAnchor } = useLapAnchor()
-  const { settings, setMeasureMode } = useSettings()
+  const { settings, setMeasureMode, setTicketTotal } = useSettings()
 
-  /** 残りのチケット枚数。使用中のチケットは1周目の計測中でも使用済みとして数える */
-  const remainingTickets = computed(() =>
-    Math.max(
-      0,
-      settings.value.ticketTotal - (isRunning.value ? currentLap.value.ticketNo : recordedTicketCount.value),
-    ),
-  )
+  /** 使用済みのチケット枚数(記録から自動で数える)。使用中のチケットは1周目の計測中でも使用済みとして数える */
+  const usedTickets = computed(() => (isRunning.value ? currentLap.value.ticketNo : recordedTicketCount.value))
+
+  /** 残りのチケット枚数 */
+  const remainingTickets = computed(() => Math.max(0, settings.value.ticketTotal - usedTickets.value))
+
+  /**
+   * 残り枚数を直接指定する(0〜上限枚数)。
+   * ラップを記録し忘れたなどで使用済みの数がずれても、実際の残り枚数に合わせられるよう、
+   * 合計枚数 = 使用済み + 指定した残り として保存する
+   */
+  function setRemainingTickets(remaining: number): void {
+    if (!Number.isFinite(remaining)) return
+    const clamped = Math.min(MAX_TICKETS, Math.max(0, Math.floor(remaining)))
+    setTicketTotal(usedTickets.value + clamped)
+  }
 
   /** 計測モードを切り替える。計測中の切り替えは記録の取り違えになるため受け付けない */
   function switchMode(next: MeasureMode): void {
@@ -215,7 +224,9 @@ export function useStopwatch() {
     isRunning: readonly(isRunning),
     elapsedMs: readonly(elapsedMs),
     ticketFinished: readonly(ticketFinished),
+    usedTickets,
     remainingTickets,
+    setRemainingTickets,
     currentLapElapsedMs,
     canLap,
     switchMode,
