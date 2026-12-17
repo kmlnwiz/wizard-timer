@@ -4,7 +4,7 @@ import { useStopwatch } from '@/composables/useStopwatch'
 import { MAX_TICKETS } from '@/constants/defaultSettings'
 
 const { isTicketMode } = useMeasureMode()
-const { usedTickets, remainingTickets, setRemainingTickets } = useStopwatch()
+const { remainingTickets, setRemainingTickets } = useStopwatch()
 
 /** 入力途中の値で残り枚数が変わらないよう、確定時(change)に範囲内へ丸めて保存する */
 function onChange(e: Event): void {
@@ -57,9 +57,6 @@ const stepButtonClass =
           <span class="ml-1">枚</span>
         </div>
       </div>
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        記録上の使用済み: {{ usedTickets }}枚。ラップを計測しなかったチケットがあるなどで実際の残り枚数とずれたら、ここで合わせてください（記録は変わりません）。
-      </p>
     </template>
     <p v-else class="text-xs text-gray-500 dark:text-gray-400">
       チケットモードに切り替えると、残りのチケット枚数を調整できます。
