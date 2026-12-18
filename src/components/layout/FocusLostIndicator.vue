@@ -26,10 +26,13 @@ const { isFocused } = useWindowFocus()
     >
       <!-- 画面のふちを囲む太い枠 -->
       <div class="absolute inset-0 border-[6px] border-amber-400 dark:border-amber-500"></div>
-      <!-- 上部中央の帯 -->
-      <div class="absolute inset-x-0 top-0 flex justify-center">
+      <!--
+        下部中央の帯。上に置くとヘッダー中央の「通常 / チケット」切り替えに重なるため、下に置く。
+        iPhone などのホームバーに隠れないよう、safe-area の分だけ持ち上げる。
+      -->
+      <div class="absolute inset-x-0 bottom-0 flex justify-center pb-[env(safe-area-inset-bottom)]">
         <p
-          class="rounded-b-lg bg-amber-400 px-4 py-1.5 text-sm font-bold text-gray-900 shadow dark:bg-amber-500"
+          class="rounded-t-lg bg-amber-400 px-4 py-1.5 text-sm font-bold text-gray-900 shadow dark:bg-amber-500"
         >
           <i class="bi bi-keyboard" aria-hidden="true"></i>
           キー操作は無効です（画面をクリックで有効）
