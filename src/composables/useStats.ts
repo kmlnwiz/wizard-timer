@@ -213,9 +213,9 @@ export function useStats() {
   /** 直近ラップの平均。枠やチケットにまだラップが無いときのペースに使う */
   const recentAvgLapMs = computed(() => aggregateLaps(laps.value.slice(-RECENT_LAP_COUNT)).averageLapMs)
 
-  /** 一番上のカード(直近1時間 / 直近のチケット)に併記する見込み。計測中でなければ null */
+  /** 一番上のカード(直近1時間 / 直近のチケット)に併記する見込み。計測中でないか、設定で非表示なら null */
   const pace = computed<PaceProjection | null>(() => {
-    if (!isRunning.value) return null
+    if (!isRunning.value || !settings.value.showPacemaker) return null
     const current = statsList.value[0]
     // +1周の判定に使う最速ラップは、両モードを通した自己ベスト(全体統計の最速)
     const fastest = overall.value.fastestLapMs

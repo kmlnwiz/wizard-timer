@@ -2,6 +2,7 @@
 import BaseModal from '@/components/ui/BaseModal.vue'
 import KeyBindingSettings from './KeyBindingSettings.vue'
 import PointSettings from './PointSettings.vue'
+import PacemakerSettings from './PacemakerSettings.vue'
 import TicketSettings from './TicketSettings.vue'
 import WallpaperSettings from './WallpaperSettings.vue'
 import DataManagementSettings from './DataManagementSettings.vue'
@@ -15,6 +16,7 @@ defineEmits<{ close: [] }>()
     <div class="space-y-6">
       <KeyBindingSettings />
       <PointSettings />
+      <PacemakerSettings />
       <TicketSettings />
       <WallpaperSettings />
       <DataManagementSettings />

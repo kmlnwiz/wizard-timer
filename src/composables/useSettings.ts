@@ -63,6 +63,10 @@ export function useSettings() {
     settings.value.speedUnit = unit
   }
 
+  function setShowPacemaker(show: boolean): void {
+    settings.value.showPacemaker = show
+  }
+
   function setSlotBoundaryMinute(minute: AppSettings['slotBoundaryMinute']): void {
     settings.value.slotBoundaryMinute = minute
   }
@@ -71,6 +75,7 @@ export function useSettings() {
     settings: readonly(settings),
     speedUnit,
     setSpeedUnit,
+    setShowPacemaker,
     setMeasureMode,
     setLapKey,
     setToggleKey,
