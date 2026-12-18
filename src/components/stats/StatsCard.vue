@@ -16,29 +16,32 @@ import {
 const props = defineProps<{ stats: StatsResult; pace?: PaceProjection | null }>()
 
 const { mode, isTicketMode } = useMeasureMode()
-const { speedUnit } = useSettings()
+const { settings, speedUnit } = useSettings()
 const labels = computed(() => getStatsLabels(mode.value, speedUnit.value))
 
 // 時速(チケットは1枚あたり)は設定の単位で主表示し、もう片方をかっこ内に併記する
 const avgDisplay = computed(() => {
-  const { avgPointsPerHour: points, avgPointsPerHourLapCount: count, showMaxHourly } = props.stats
-  // 直近・前のチケットは1枚分の実数なので小数を付けない
-  const lapFractionDigits = isTicketMode.value && !showMaxHourly ? 0 : 1
-  return formatSpeedDisplay(points, count, speedUnit.value, { lapFractionDigits })
+  const { avgPointsPerHour: points, avgPointsPerHourLapCount: count } = props.stats
+  // ラップ統計の周回数は整数で表示する(平均の小数はサマリで確認できる)
+  return formatSpeedDisplay(points, count, speedUnit.value)
 })
 const maxDisplay = computed(() => {
   const { maxPointsPerHour: points, maxPointsPerHourLapCount: count } = props.stats
   return formatSpeedDisplay(points, count, speedUnit.value)
 })
 
-// ペースメーカー: 「このまま行くと何周ペースか」と「もう1周増やすのに必要な平均ラップ」
+// ペースメーカー: 「このまま行くと何周(pt)ペースか」と「もう1周増やすのに必要な平均ラップ」
 const nf = new Intl.NumberFormat('ja-JP')
 const paceDisplay = computed(() => {
   if (!props.pace) return null
-  const { projectedLaps, plusOneMaxAvgMs, carryOverMs } = props.pace
+  const { projectedLaps, plusOneMaxAvgMs } = props.pace
+  // 設定の「時速・チケットの表示」に合わせてポイントか周回数で出す
+  const projected =
+    speedUnit.value === 'pt'
+      ? `${nf.format(projectedLaps * settings.value.pointsPerLap)}pt`
+      : `${nf.format(projectedLaps)}周`
   return {
-    projected: `このまま ${nf.format(projectedLaps)}周ペース`,
-    carryOver: carryOverMs !== null ? `余り${(carryOverMs / 1000).toFixed(1)}秒` : null,
+    projected: `${projected}ペース`,
     plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
   }
 })
@@ -91,13 +94,7 @@ const periodLabel = computed(() => {
         >
           <TabularDigits :text="paceDisplay.projected" />
         </p>
-        <p
-          v-if="paceDisplay?.carryOver"
-          class="text-[10px] text-gray-500 dark:text-gray-400"
-          title="この1時間で最後に回りきった周の後に残る時間。次の1時間に持ち越される"
-        >
-          <TabularDigits :text="paceDisplay.carryOver" />
-        </p>
+
       </div>
       <div v-if="stats.showMaxHourly" class="flex-1">
         <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ labels.maxHourly }}</p>

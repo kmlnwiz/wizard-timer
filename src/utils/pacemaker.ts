@@ -12,11 +12,6 @@ export interface PaceProjection {
    * 平均何ms以内で回ればよいか(1/100秒単位)。もう届かないときは null
    */
   plusOneMaxAvgMs: number | null
-  /**
-   * 通常モードのみ: 枠内で最後に回りきった周の後、枠の終わりまでに残る時間。
-   * 周回はクリアした時刻の枠に数えるので、この時間は次の枠に持ち越される。チケットは null
-   */
-  carryOverMs: number | null
 }
 
 /** limitMs 「未満」を満たす最大の 1/100秒単位の値 */
@@ -50,11 +45,8 @@ export function projectHourly(
   // 周の終わり firstLapMs + k × avg が windowMs 未満になる k の個数
   const more = firstLapMs < windowMs ? Math.ceil((windowMs - firstLapMs) / avgLapMs) : 0
   const projectedLaps = count + more
-  // 枠内で最後に周が終わる時刻(計測中の周の開始から)。1周も終わらなければ計測中の周ごと持ち越す
-  const lastFinishMs = more > 0 ? firstLapMs + (more - 1) * avgLapMs : 0
   return {
     projectedLaps,
-    carryOverMs: windowMs - lastFinishMs,
     // あと (projectedLaps + 1 - count) 周を、すべて枠内(windowMs 未満)で終える
     plusOneMaxAvgMs: plusOneLimit(windowMs, projectedLaps + 1 - count, currentLapMs),
   }
@@ -82,6 +74,5 @@ export function projectTicket(
   return {
     projectedLaps,
     plusOneMaxAvgMs: plusOneLimit(restMs, projectedLaps + 1 - count - 1, currentLapMs),
-    carryOverMs: null,
   }
 }
