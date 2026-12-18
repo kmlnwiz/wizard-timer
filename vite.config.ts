@@ -31,6 +31,11 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 新しいバージョンを取得したら待機させずにすぐ切り替える(main.ts の registerSW が切り替わりを検知して再読み込みする)。
+        // injectRegister: false にしているとプラグインがこの2つを自動で付けないため、明示する。
+        // 付けないと新しいバージョンは「待機中」のまま、アプリの画面をすべて閉じるまで切り替わらない
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         runtimeCaching: [
           // Google Fonts もキャッシュしてオフラインでも同じ見た目にする
