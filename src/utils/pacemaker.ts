@@ -11,16 +11,28 @@ export interface PaceProjection {
   projectedLaps: number
   /**
    * もう1周増やす(projectedLaps + 1 周にする)には、計測中のラップを含む残りの周回を
-   * 平均何ms以内で回ればよいか(1/100秒単位)。もう届かないときは null
+   * 平均何ms以内で回ればよいか(1/100秒単位)。記録済みの周回と経過時間を差し引いた残り時間から求める。
+   * もう届かないとき・最速ラップより速く回る必要があるときは null
    */
   plusOneMaxAvgMs: number | null
 }
 
-/** 必要な平均ラップの上限。計測中のラップがもうそれを超えていれば届かない */
-function plusOneLimit(windowMs: number, laps: number, currentLapMs: number): number | null {
+/**
+ * 必要な平均ラップの上限。次のときは現実的に届かないので null にする。
+ * - 計測中のラップがもうそれを超えている
+ * - 最速ラップ(これまでの自己ベスト)より速く回る必要がある
+ */
+function plusOneLimit(
+  windowMs: number,
+  laps: number,
+  currentLapMs: number,
+  fastestLapMs: number | null,
+): number | null {
   if (laps <= 0) return null
   const maxAvg = maxCsBelow(windowMs / laps)
-  return maxAvg > 0 && maxAvg >= currentLapMs ? maxAvg : null
+  if (maxAvg <= 0 || maxAvg < currentLapMs) return null
+  if (fastestLapMs !== null && maxAvg < fastestLapMs) return null
+  return maxAvg
 }
 
 /**
@@ -28,12 +40,14 @@ function plusOneLimit(windowMs: number, laps: number, currentLapMs: number): num
  * @param count 枠内で記録済みの周回数
  * @param currentLapMs 計測中のラップの経過時間
  * @param remainingMs 現在時刻から枠の終わりまでの時間
+ * @param fastestLapMs 最速ラップ。+1周にこれより速いペースが必要なら出さない
  */
 export function projectHourly(
   count: number,
   avgLapMs: number,
   currentLapMs: number,
   remainingMs: number,
+  fastestLapMs: number | null = null,
 ): PaceProjection {
   // 計測中のラップの開始から枠の終わりまでの時間。この中に収まった周だけが枠の周回数になる
   const windowMs = remainingMs + currentLapMs
@@ -44,7 +58,7 @@ export function projectHourly(
   return {
     projectedLaps,
     // あと (projectedLaps + 1 - count) 周を、すべて枠内(windowMs 未満)で終える
-    plusOneMaxAvgMs: plusOneLimit(windowMs, projectedLaps + 1 - count, currentLapMs),
+    plusOneMaxAvgMs: plusOneLimit(windowMs, projectedLaps + 1 - count, currentLapMs, fastestLapMs),
   }
 }
 
@@ -53,6 +67,7 @@ export function projectHourly(
  * @param count このチケットで記録済みの周回数
  * @param lastLapElapsedMs 最後に記録したラップ時点のチケットの経過時間(記録前なら0)
  * @param currentLapMs 計測中のラップの経過時間
+ * @param fastestLapMs 最速ラップ。+1周にこれより速いペースが必要なら出さない
  */
 export function projectTicket(
   count: number,
@@ -60,6 +75,7 @@ export function projectTicket(
   lastLapElapsedMs: number,
   currentLapMs: number,
   ticketDurationMs: number,
+  fastestLapMs: number | null = null,
 ): PaceProjection {
   const restMs = ticketDurationMs - lastLapElapsedMs
   const firstLapMs = Math.max(avgLapMs, currentLapMs)
@@ -69,6 +85,6 @@ export function projectTicket(
   // 最後の1周は1時間を超えてよいので、それより前の (周数 − 1) 周が1時間未満に収まればよい
   return {
     projectedLaps,
-    plusOneMaxAvgMs: plusOneLimit(restMs, projectedLaps + 1 - count - 1, currentLapMs),
+    plusOneMaxAvgMs: plusOneLimit(restMs, projectedLaps + 1 - count - 1, currentLapMs, fastestLapMs),
   }
 }

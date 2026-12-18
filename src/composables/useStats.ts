@@ -217,6 +217,8 @@ export function useStats() {
   const pace = computed<PaceProjection | null>(() => {
     if (!isRunning.value) return null
     const current = statsList.value[0]
+    // +1周の判定に使う最速ラップは、両モードを通した自己ベスト(全体統計の最速)
+    const fastest = overall.value.fastestLapMs
 
     if (isTicketMode.value) {
       // 計測中のチケットにラップがまだ無いと、カードは前のチケットを表示しているので出さない
@@ -224,14 +226,14 @@ export function useStats() {
       if (ticket?.sessionId !== currentSessionId.value) return null
       const avg = current.averageLapMs
       if (avg === null || avg <= 0) return null
-      return projectTicket(ticket.count, avg, lastLapElapsedMs.value, currentLapSec.value, TICKET_DURATION_MS)
+      return projectTicket(ticket.count, avg, lastLapElapsedMs.value, currentLapSec.value, TICKET_DURATION_MS, fastest)
     }
 
     const avg = current.averageLapMs ?? recentAvgLapMs.value
     if (avg === null || avg <= 0 || current.periodEndMs === null || current.periodStartMs === null) return null
     const { periodStartMs, periodEndMs } = current
     const count = laps.value.filter((l) => l.timestamp >= periodStartMs && l.timestamp < periodEndMs).length
-    return projectHourly(count, avg, currentLapSec.value, periodEndMs - secondNow.value)
+    return projectHourly(count, avg, currentLapSec.value, periodEndMs - secondNow.value, fastest)
   })
 
   /** 最速・最遅の lapId を返す(強調表示用) */
