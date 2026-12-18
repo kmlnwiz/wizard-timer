@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { StatsResult } from '@/types/stats'
+import type { PaceProjection } from '@/utils/pacemaker'
+import { useSettings } from '@/composables/useSettings'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { formatJstHm } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
@@ -14,7 +16,7 @@ import {
   formatTicketSub,
 } from '@/utils/statsDisplay'
 
-const props = defineProps<{ stats: StatsResult }>()
+const props = defineProps<{ stats: StatsResult; pace?: PaceProjection | null }>()
 
 const { mode, isTicketMode } = useMeasureMode()
 const labels = computed(() => getStatsLabels(mode.value))
@@ -31,6 +33,21 @@ const maxDisplay = computed(() => {
   return isTicketMode.value
     ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points) }
     : { main: formatHourlySpeed(points, count), sub: formatMaxHourlySub(points, count) }
+})
+
+// ペースメーカー: 「このまま行くと何周(pt)か」と「もう1周増やすのに必要な平均ラップ」
+const { settings } = useSettings()
+const nf = new Intl.NumberFormat('ja-JP')
+const paceDisplay = computed(() => {
+  if (!props.pace) return null
+  const { projectedLaps, plusOneMaxAvgMs } = props.pace
+  const ppl = settings.value.pointsPerLap
+  // 通常モードはポイント設定時にpt、チケットモードは本体の表示に合わせて周回数で出す
+  const projected = !isTicketMode.value && ppl > 0 ? `${nf.format(projectedLaps * ppl)}pt` : `${nf.format(projectedLaps)}周`
+  return {
+    projected: `このまま ${projected}`,
+    plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
+  }
 })
 
 const periodLabel = computed(() => {
@@ -51,6 +68,13 @@ const periodLabel = computed(() => {
         <p class="font-semibold" :class="STATS_COLORS.neutral">
           <TabularDigits :text="formatLapTime(stats.averageLapMs)" />
         </p>
+        <p
+          v-if="paceDisplay?.plusOne"
+          class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+          title="もう1周増やすには、計測中の周を含む残りの周をこの平均ラップ以内で回る"
+        >
+          <TabularDigits :text="paceDisplay.plusOne" />
+        </p>
       </div>
       <div class="flex-1">
         <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ labels.fastestLap }}</p>
@@ -65,6 +89,14 @@ const periodLabel = computed(() => {
         <p class="font-semibold" :class="STATS_COLORS.neutral">
           <TabularDigits :text="avgDisplay.main" />
           <span class="text-[10px] font-normal text-gray-500 dark:text-gray-400">{{ avgDisplay.sub }}</span>
+        </p>
+        <p
+          v-if="paceDisplay"
+          class="text-[10px] font-semibold"
+          :class="STATS_COLORS.theoretical"
+          :title="isTicketMode ? 'いまの平均ラップのまま回ったときのこのチケットの周回数' : 'いまの平均ラップのまま回ったときのこの1時間の時速'"
+        >
+          <TabularDigits :text="paceDisplay.projected" />
         </p>
       </div>
       <div v-if="stats.showMaxHourly" class="flex-1">

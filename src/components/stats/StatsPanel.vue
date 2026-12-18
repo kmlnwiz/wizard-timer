@@ -3,7 +3,7 @@ import SlotBoundaryToggle from "./SlotBoundaryToggle.vue";
 import StatsCard from "./StatsCard.vue";
 import { useStats } from "@/composables/useStats";
 
-const { statsList } = useStats();
+const { statsList, pace } = useStats();
 </script>
 
 <template>
@@ -15,7 +15,8 @@ const { statsList } = useStats();
       <SlotBoundaryToggle />
     </div>
     <div>
-      <StatsCard v-for="s in statsList" :key="s.rangeLabel" :stats="s" />
+      <!-- ペースメーカーの見込みは計測中の枠・チケット(一番上のカード)にだけ併記する -->
+      <StatsCard v-for="(s, i) in statsList" :key="s.rangeLabel" :stats="s" :pace="i === 0 ? pace : null" />
     </div>
   </div>
 </template>
