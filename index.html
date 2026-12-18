@@ -33,9 +33,11 @@
     <script>
       (function () {
         try {
-          var mode = JSON.parse(localStorage.getItem('wizard-timer:dark-mode') || '"system"')
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-          var isDark = mode === 'dark' || (mode === 'system' && prefersDark)
+          // 描画前にダークモードを当ててちらつきを防ぐ。端末の設定には連動しない
+          // (旧バージョンの system だけは useDarkMode と同じく端末の見た目を引き継ぐ)
+          var mode = JSON.parse(localStorage.getItem('wizard-timer:dark-mode') || '"light"')
+          var isDark =
+            mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
           if (isDark) document.documentElement.classList.add('dark')
         } catch (e) {}
       })()

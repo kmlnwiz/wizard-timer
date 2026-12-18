@@ -3,13 +3,20 @@ import type { AppSettings } from '@/types/settings'
 /** 設定できるチケット枚数の上限 */
 export const MAX_TICKETS = 52
 
+/** 1周あたりのポイントの既定値 */
+export const DEFAULT_POINTS_PER_LAP = 13500
+
+/** 設定の保存形式のバージョン。2: 1周あたりのポイントの既定値を 13500 にした */
+export const SETTINGS_VERSION = 2
+
 export const DEFAULT_SETTINGS: AppSettings = {
+  version: SETTINGS_VERSION,
   measureMode: 'event',
   lapKey: ' ',
   toggleKey: '',
   startFromZeroKey: '',
-  darkMode: 'system',
-  pointsPerLap: 0,
+  pointsPerLap: DEFAULT_POINTS_PER_LAP,
+  speedUnit: 'pt',
   ticketTotal: MAX_TICKETS,
   slotBoundaryMinute: 55,
 }

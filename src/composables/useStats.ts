@@ -10,8 +10,13 @@ import { useClock } from './useClock'
 import { useLapHistory } from './useLapHistory'
 import { useMeasureMode } from './useMeasureMode'
 import { useSettings } from './useSettings'
+import { useStopwatch } from './useStopwatch'
+import { projectHourly, projectTicket, type PaceProjection } from '@/utils/pacemaker'
+import { TICKET_DURATION_MS } from '@/constants/defaultSettings'
 
 const HOUR_MS = 60 * 60 * 1000
+/** 枠・チケットにまだラップが無いとき、ペースの代わりに使う直近ラップの件数 */
+const RECENT_LAP_COUNT = 10
 
 /** 集計区分の仕様。offsetHours は現在枠から何枠さかのぼった位置を終端にするか */
 interface RangeSpec {
@@ -197,6 +202,40 @@ export function useStats() {
     return [current, previous, todayStats.value, all]
   })
 
+  // ── ペースメーカー(計測中の枠・チケットの見込み) ──
+  const { isRunning, elapsedMs, currentLapElapsedMs } = useStopwatch()
+  const { currentSessionId } = useLapHistory()
+  // 1秒単位に丸めて、見込みの再計算を毎秒1回に抑える
+  const currentLapSec = computed(() => Math.floor(currentLapElapsedMs.value / 1000) * 1000)
+  // 最後にラップを記録した時点の経過時間(ラップを記録したときだけ変わる)
+  const lastLapElapsedMs = computed(() => elapsedMs.value - currentLapElapsedMs.value)
+
+  /** 直近ラップの平均。枠やチケットにまだラップが無いときのペースに使う */
+  const recentAvgLapMs = computed(() => aggregateLaps(laps.value.slice(-RECENT_LAP_COUNT)).averageLapMs)
+
+  /** 一番上のカード(直近1時間 / 直近のチケット)に併記する見込み。計測中でなければ null */
+  const pace = computed<PaceProjection | null>(() => {
+    if (!isRunning.value) return null
+    const current = statsList.value[0]
+    // +1周の判定に使う最速ラップは、両モードを通した自己ベスト(全体統計の最速)
+    const fastest = overall.value.fastestLapMs
+
+    if (isTicketMode.value) {
+      // 計測中のチケットにラップがまだ無いと、カードは前のチケットを表示しているので出さない
+      const ticket = tickets.value[tickets.value.length - 1]
+      if (ticket?.sessionId !== currentSessionId.value) return null
+      const avg = current.averageLapMs
+      if (avg === null || avg <= 0) return null
+      return projectTicket(ticket.count, avg, lastLapElapsedMs.value, currentLapSec.value, TICKET_DURATION_MS, fastest)
+    }
+
+    const avg = current.averageLapMs ?? recentAvgLapMs.value
+    if (avg === null || avg <= 0 || current.periodEndMs === null || current.periodStartMs === null) return null
+    const { periodStartMs, periodEndMs } = current
+    const count = laps.value.filter((l) => l.timestamp >= periodStartMs && l.timestamp < periodEndMs).length
+    return projectHourly(count, avg, currentLapSec.value, periodEndMs - secondNow.value, fastest)
+  })
+
   /** 最速・最遅の lapId を返す(強調表示用) */
   const fastestSlowestLapIds = computed<{ fastestId: string | null; slowestId: string | null }>(() => {
     if (laps.value.length < 2) return { fastestId: null, slowestId: null }
@@ -210,5 +249,5 @@ export function useStats() {
     return { fastestId: fastest.id, slowestId: slowest.id }
   })
 
-  return { statsList, fastestSlowestLapIds }
+  return { statsList, fastestSlowestLapIds, pace }
 }

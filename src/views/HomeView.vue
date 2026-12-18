@@ -10,6 +10,7 @@ import StatsPanel from '@/components/stats/StatsPanel.vue'
 import SummaryPanel from '@/components/stats/SummaryPanel.vue'
 import ClockPanel from '@/components/clock/ClockPanel.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
+import CalculatorPanel from '@/components/calculator/CalculatorPanel.vue'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useKeyBindings } from '@/composables/useKeyBindings'
@@ -29,6 +30,7 @@ useKeyBindings({
 })
 
 const settingsOpen = ref(false)
+const calculatorOpen = ref(false)
 
 const { imageUrl: wallpaperUrl } = useWallpaper()
 const wallpaperStyle = computed(() => ({ backgroundImage: `url(${wallpaperUrl.value})` }))
@@ -75,7 +77,7 @@ function tabPanelClass(tab: MobileTab): string {
       data-html2canvas-ignore
       aria-hidden="true"
     ></div>
-    <AppHeader class="shrink-0" @open-settings="settingsOpen = true" />
+    <AppHeader class="shrink-0" @open-settings="settingsOpen = true" @open-calculator="calculatorOpen = true" />
 
     <main
       class="mx-auto flex min-h-0 w-full max-w-[1194px] flex-1 flex-col md:grid md:grid-cols-2 md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-6 md:px-4 md:pb-4 md:pt-4"
@@ -126,5 +128,6 @@ function tabPanelClass(tab: MobileTab): string {
     </main>
 
     <SettingsPanel :open="settingsOpen" @close="settingsOpen = false" />
+    <CalculatorPanel :open="calculatorOpen" @close="calculatorOpen = false" />
   </div>
 </template>

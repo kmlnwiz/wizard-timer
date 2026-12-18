@@ -5,7 +5,7 @@ import { useDarkMode } from '@/composables/useDarkMode'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useStopwatch } from '@/composables/useStopwatch'
 
-const emit = defineEmits<{ openSettings: [] }>()
+const emit = defineEmits<{ openSettings: []; openCalculator: [] }>()
 const { mode, toggle } = useDarkMode()
 const { mode: measureMode } = useMeasureMode()
 const { isRunning, switchMode } = useStopwatch()
@@ -15,11 +15,7 @@ const MEASURE_MODES: readonly { id: MeasureMode; label: string }[] = [
   { id: 'ticket', label: 'チケット' },
 ]
 
-const modeIconClass = computed(() => {
-  if (mode.value === 'dark') return 'bi-moon-stars-fill'
-  if (mode.value === 'light') return 'bi-sun-fill'
-  return 'bi-display'
-})
+const modeIconClass = computed(() => (mode.value === 'dark' ? 'bi-moon-stars-fill' : 'bi-sun-fill'))
 </script>
 
 <template>
@@ -53,10 +49,18 @@ const modeIconClass = computed(() => {
       <button
         type="button"
         class="rounded-md px-2 py-1 text-base text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-        :title="`ダークモード: ${mode}`"
+        :title="mode === 'dark' ? 'ダークモード(タップでライト)' : 'ライトモード(タップでダーク)'"
         @click="toggle"
       >
         <i class="bi" :class="modeIconClass"></i>
+      </button>
+      <button
+        type="button"
+        class="rounded-md px-2 py-1 text-base text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+        title="計算ツール"
+        @click="emit('openCalculator')"
+      >
+        <i class="bi bi-calculator-fill"></i>
       </button>
       <button
         type="button"

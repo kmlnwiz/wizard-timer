@@ -35,6 +35,15 @@ export function formatHoursMinutes(ms: number): string {
   return hours > 0 ? `${hours}時間${minutes}分` : `${minutes}分`
 }
 
+/** ms を「N時間M分S秒」形式(必要な時間の表示用、秒は切り上げ)に整形する。1時間未満は「M分S秒」 */
+export function formatHoursMinutesSeconds(ms: number): string {
+  const totalSec = Math.ceil(ms / 1000)
+  const h = Math.floor(totalSec / 3600)
+  const m = Math.floor((totalSec % 3600) / 60)
+  const s = totalSec % 60
+  return h > 0 ? `${h}時間${m}分${s}秒` : `${m}分${s}秒`
+}
+
 /** ms を D日 HH:MM:SS 形式(カウントダウン表示用)に整形する */
 export function formatDurationDHMS(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000)
