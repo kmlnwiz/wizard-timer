@@ -22,6 +22,8 @@ export interface AppSettings {
   pointsPerLap: number
   /** 時速・チケットをポイントと周回数のどちらで主表示するか */
   speedUnit: SpeedUnit
+  /** ラップ統計の一番上のカードにペースメーカー(見込み・+1周)を表示するか */
+  showPacemaker: boolean
   /** 使えるチケットの合計枚数(使用済みを含む) */
   ticketTotal: number
   slotBoundaryMinute: SlotBoundaryMinute
