@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import type { StatsResult } from '@/types/stats'
 import type { PaceProjection } from '@/utils/pacemaker'
-import { useSettings } from '@/composables/useSettings'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { formatJstHm } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
@@ -35,17 +34,13 @@ const maxDisplay = computed(() => {
     : { main: formatHourlySpeed(points, count), sub: formatMaxHourlySub(points, count) }
 })
 
-// ペースメーカー: 「このまま行くと何周(pt)か」と「もう1周増やすのに必要な平均ラップ」
-const { settings } = useSettings()
+// ペースメーカー: 「このまま行くと何周ペースか」と「もう1周増やすのに必要な平均ラップ」
 const nf = new Intl.NumberFormat('ja-JP')
 const paceDisplay = computed(() => {
   if (!props.pace) return null
   const { projectedLaps, plusOneMaxAvgMs, carryOverMs } = props.pace
-  const ppl = settings.value.pointsPerLap
-  // 通常モードはポイント設定時にpt、チケットモードは本体の表示に合わせて周回数で出す
-  const projected = !isTicketMode.value && ppl > 0 ? `${nf.format(projectedLaps * ppl)}pt` : `${nf.format(projectedLaps)}周`
   return {
-    projected: `このまま ${projected}`,
+    projected: `このまま ${nf.format(projectedLaps)}周ペース`,
     carryOver: carryOverMs !== null ? `余り${(carryOverMs / 1000).toFixed(1)}秒` : null,
     plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
   }
