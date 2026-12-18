@@ -81,6 +81,8 @@ export function formatLapSpeed(count: number, fractionDigits = 0): string {
 export interface SpeedDisplay {
   main: string
   sub: string
+  /** sub のかっこを付けない形(表のマスで下に添えるときに使う)。併記が無ければ空文字 */
+  subPlain: string
 }
 
 export interface SpeedDisplayOptions {
@@ -92,8 +94,8 @@ export interface SpeedDisplayOptions {
   recordUnit?: string
   /** 理論時速の端数。周回数に「+N秒」と添える */
   remainderSec?: number | null
-  /** かっこ内の最後に添える補足(計算ツールの「ペース43.1周」など) */
-  note?: string | null
+  /** 端数の秒の小数桁(統計は整数、計算ツールは 1/100秒まで) */
+  remainderFractionDigits?: number
 }
 
 /**
@@ -107,10 +109,17 @@ export function formatSpeedDisplay(
   unit: SpeedUnit,
   options: SpeedDisplayOptions = {},
 ): SpeedDisplay {
-  const { lapFractionDigits = 0, recordCount = null, recordUnit = '回', remainderSec = null, note = null } = options
+  const {
+    lapFractionDigits = 0,
+    recordCount = null,
+    recordUnit = '回',
+    remainderSec = null,
+    remainderFractionDigits = 0,
+  } = options
   const ptText = points !== null ? formatPoints(points) : null
   const lapText = lapCount !== null ? formatLapSpeed(lapCount, lapFractionDigits) : null
-  const remainderText = remainderSec !== null && remainderSec > 0 ? `+${nf.format(remainderSec)}秒` : null
+  const remainderText =
+    remainderSec !== null && remainderSec > 0 ? `+${formatNumber(remainderSec, remainderFractionDigits)}秒` : null
   const recordText = recordCount !== null ? `${nf.format(recordCount)}${recordUnit}` : null
 
   // 理論時速の端数は周回数にくっつけて「43周+12秒」とする
@@ -118,9 +127,9 @@ export function formatSpeedDisplay(
 
   const usePt = unit === 'pt' && ptText !== null
   const main = (usePt ? ptText : lapWithRemainder) ?? '--'
-  const parts = [usePt ? lapWithRemainder : ptText, recordText, note]
-  const sub = parts.filter((p): p is string => p !== null)
-  return { main, sub: sub.length ? `（${sub.join('・')}）` : '' }
+  const parts = [usePt ? lapWithRemainder : ptText, recordText]
+  const subPlain = parts.filter((p): p is string => p !== null).join('・')
+  return { main, sub: subPlain ? `（${subPlain}）` : '', subPlain }
 }
 
 /** 理論時速の端数(最速ラップ換算の残り秒数)。チケットは周回数が整数なので 0 になる */
