@@ -1,5 +1,5 @@
-import { ref, readonly, watch } from 'vue'
-import type { AppSettings } from '@/types/settings'
+import { ref, readonly, watch, computed } from 'vue'
+import type { AppSettings, SpeedUnit } from '@/types/settings'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { DEFAULT_POINTS_PER_LAP, DEFAULT_SETTINGS, SETTINGS_VERSION } from '@/constants/defaultSettings'
 import { loadJson, saveJson } from './useLocalStorage'
@@ -22,6 +22,11 @@ watch(
   },
   // 変更した瞬間に保存する(直後に再読み込み・アプリ終了しても計測モードなどが失われないように)
   { deep: true, flush: 'sync' },
+)
+
+/** 実際に使う主表示の単位。ポイント未設定ならポイントでは表示できないので周回数にする */
+const speedUnit = computed<SpeedUnit>(() =>
+  settings.value.speedUnit === 'pt' && settings.value.pointsPerLap > 0 ? 'pt' : 'lap',
 )
 
 export function useSettings() {
@@ -58,12 +63,18 @@ export function useSettings() {
     settings.value.ticketTotal = Math.max(0, Math.floor(total))
   }
 
+  function setSpeedUnit(unit: SpeedUnit): void {
+    settings.value.speedUnit = unit
+  }
+
   function setSlotBoundaryMinute(minute: AppSettings['slotBoundaryMinute']): void {
     settings.value.slotBoundaryMinute = minute
   }
 
   return {
     settings: readonly(settings),
+    speedUnit,
+    setSpeedUnit,
     setMeasureMode,
     setLapKey,
     setToggleKey,

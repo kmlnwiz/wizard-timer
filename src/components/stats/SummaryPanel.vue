@@ -7,29 +7,26 @@ import SlotBoundaryToggle from './SlotBoundaryToggle.vue'
 import SummaryChart from './SummaryChart.vue'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useSummary } from '@/composables/useSummary'
+import { useSettings } from '@/composables/useSettings'
 import { formatHoursMinutes, formatFileTimestamp } from '@/utils/time'
 import {
   getStatsLabels,
   STATS_COLORS,
   formatLapTime,
   formatLapCount,
-  formatHourlySpeed,
-  formatAvgHourlySub,
-  formatMaxHourlySub,
-  formatTheoreticalHourlySub,
-  formatTicketSub,
+  formatSpeedDisplay,
+  theoreticalRemainderSec,
 } from '@/utils/statsDisplay'
 
 const { summary, hourlyLapCounts } = useSummary()
 const { mode, isTicketMode } = useMeasureMode()
-const labels = computed(() => getStatsLabels(mode.value))
+const { speedUnit } = useSettings()
+const labels = computed(() => getStatsLabels(mode.value, speedUnit.value))
 
-// 通常モードは時速(ポイント優先)、チケットモードは1枚あたりの周回数を主表示にする
+// 時速(チケットは1枚あたり)は設定の単位で主表示し、もう片方をかっこ内に併記する
 const avgDisplay = computed(() => {
   const { avgPointsPerHour: points, avgPointsPerHourLapCount: count } = summary.value
-  return isTicketMode.value
-    ? { main: formatHourlySpeed(null, count, 1), sub: formatTicketSub(points) }
-    : { main: formatHourlySpeed(points, count, 1), sub: formatAvgHourlySub(points, count) }
+  return formatSpeedDisplay(points, count, speedUnit.value, { lapFractionDigits: 1 })
 })
 const maxDisplay = computed(() => {
   const {
@@ -37,15 +34,17 @@ const maxDisplay = computed(() => {
     maxPointsPerHourLapCount: count,
     maxPointsPerHourRecordCount: recordCount,
   } = summary.value
-  return isTicketMode.value
-    ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points, recordCount) }
-    : { main: formatHourlySpeed(points, count), sub: formatMaxHourlySub(points, count, recordCount) }
+  return formatSpeedDisplay(points, count, speedUnit.value, {
+    recordCount,
+    recordUnit: isTicketMode.value ? '枚' : '回',
+  })
 })
 const theoreticalDisplay = computed(() => {
   const { theoreticalPointsPerHour: points, theoreticalLapCount: count, fastestLapMs } = summary.value
-  return isTicketMode.value
-    ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points) }
-    : { main: formatHourlySpeed(points, count), sub: formatTheoreticalHourlySub(count, fastestLapMs) }
+  // 理論時速は最速ラップ換算の端数(+N秒)も添える。チケットは周回数が整数なので付かない
+  return formatSpeedDisplay(points, count, speedUnit.value, {
+    remainderSec: theoreticalRemainderSec(count, fastestLapMs),
+  })
 })
 
 const captureEl = ref<HTMLElement | null>(null)

@@ -4,6 +4,7 @@ import LapTimeInput from './LapTimeInput.vue'
 import ResultTable, { type ResultRow } from './ResultTable.vue'
 import { useCalculator } from '@/composables/useCalculator'
 import { useStopwatch } from '@/composables/useStopwatch'
+import { useSettings } from '@/composables/useSettings'
 import { exactLapsPerHour, hourlyCarryOverMs, lapsPerHour, lapsPerTicket } from '@/utils/calculator'
 import { STATS_COLORS } from '@/utils/statsDisplay'
 import { TICKET_DURATION_MS } from '@/constants/defaultSettings'
@@ -17,12 +18,19 @@ const nf = new Intl.NumberFormat('ja-JP')
 const nf1 = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const nf2 = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-/** 周回数を主表示にするか、ポイントを主表示にして周回数を補足にするか */
-function lapsRow(label: string, laps: number, colorClass: string, extraSub = ''): ResultRow {
-  if (props.pointsPerLap > 0) {
-    return { label, value: `${nf.format(laps * props.pointsPerLap)}pt`, sub: `（${nf.format(laps)}周${extraSub}）`, colorClass }
-  }
-  return { label, value: `${nf.format(laps)}周`, sub: extraSub ? `（${extraSub.replace(/^・/, '')}）` : '', colorClass }
+const { settings } = useSettings()
+
+/**
+ * 周回数の行。設定の「時速・チケットの表示」に合わせてポイントか周回数を主表示にし、もう片方を併記する。
+ * この画面のポイントは設定と別に変えられるので、ここが未入力なら周回数で表示する
+ */
+function lapsRow(label: string, laps: number, colorClass: string, extra: string | null = null): ResultRow {
+  const ppl = props.pointsPerLap
+  const ptText = ppl > 0 ? `${nf.format(laps * ppl)}pt` : null
+  const lapText = `${nf.format(laps)}周`
+  const usePt = settings.value.speedUnit === 'pt' && ptText !== null
+  const parts = [usePt ? lapText : ptText, extra].filter((p): p is string => p !== null)
+  return { label, value: usePt ? ptText : lapText, sub: parts.length ? `（${parts.join('・')}）` : '', colorClass }
 }
 
 const rows = computed<ResultRow[]>(() => {
@@ -35,7 +43,7 @@ const rows = computed<ResultRow[]>(() => {
   const lastLapSec = (TICKET_DURATION_MS - fullLaps * lap) / 1000
 
   const result: ResultRow[] = [
-    lapsRow('時速', hourly, STATS_COLORS.hourly, `・ペース${nf1.format(exactLapsPerHour(lap))}周`),
+    lapsRow('時速', hourly, STATS_COLORS.hourly, `ペース${nf1.format(exactLapsPerHour(lap))}周`),
     {
       label: '1時間の余り',
       value: `${nf2.format(hourlyCarryOverMs(lap) / 1000)}秒`,

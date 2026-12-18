@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { StatsResult } from '@/types/stats'
 import type { PaceProjection } from '@/utils/pacemaker'
+import { useSettings } from '@/composables/useSettings'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { formatJstHm } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
@@ -9,29 +10,25 @@ import {
   getStatsLabels,
   STATS_COLORS,
   formatLapTime,
-  formatHourlySpeed,
-  formatAvgHourlySub,
-  formatMaxHourlySub,
-  formatTicketSub,
+  formatSpeedDisplay,
 } from '@/utils/statsDisplay'
 
 const props = defineProps<{ stats: StatsResult; pace?: PaceProjection | null }>()
 
 const { mode, isTicketMode } = useMeasureMode()
-const labels = computed(() => getStatsLabels(mode.value))
+const { speedUnit } = useSettings()
+const labels = computed(() => getStatsLabels(mode.value, speedUnit.value))
 
-// 通常モードは時速(ポイント優先)、チケットモードは1枚あたりの周回数を主表示にする
+// 時速(チケットは1枚あたり)は設定の単位で主表示し、もう片方をかっこ内に併記する
 const avgDisplay = computed(() => {
   const { avgPointsPerHour: points, avgPointsPerHourLapCount: count, showMaxHourly } = props.stats
-  return isTicketMode.value
-    ? { main: formatHourlySpeed(null, count, showMaxHourly ? 1 : 0), sub: formatTicketSub(points) }
-    : { main: formatHourlySpeed(points, count, 1), sub: formatAvgHourlySub(points, count) }
+  // 直近・前のチケットは1枚分の実数なので小数を付けない
+  const lapFractionDigits = isTicketMode.value && !showMaxHourly ? 0 : 1
+  return formatSpeedDisplay(points, count, speedUnit.value, { lapFractionDigits })
 })
 const maxDisplay = computed(() => {
   const { maxPointsPerHour: points, maxPointsPerHourLapCount: count } = props.stats
-  return isTicketMode.value
-    ? { main: formatHourlySpeed(null, count), sub: formatTicketSub(points) }
-    : { main: formatHourlySpeed(points, count), sub: formatMaxHourlySub(points, count) }
+  return formatSpeedDisplay(points, count, speedUnit.value)
 })
 
 // ペースメーカー: 「このまま行くと何周ペースか」と「もう1周増やすのに必要な平均ラップ」

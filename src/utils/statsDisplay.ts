@@ -1,4 +1,4 @@
-import type { MeasureMode } from '@/types/settings'
+import type { MeasureMode, SpeedUnit } from '@/types/settings'
 import { formatLapDuration } from '@/utils/time'
 
 /** サマリ・ラップ統計で共通利用するラベル文言 */
@@ -23,8 +23,18 @@ const TICKET_STATS_LABELS = {
   theoreticalHourly: '理論周回/枚',
 } as const
 
-export function getStatsLabels(mode: MeasureMode) {
-  return mode === 'ticket' ? TICKET_STATS_LABELS : STATS_LABELS
+/** チケットモードでポイントを主表示にするときのラベル */
+const TICKET_POINT_STATS_LABELS = {
+  ...STATS_LABELS,
+  avgHourly: '平均pt/枚',
+  hourly: 'ポイント',
+  maxHourly: '最高pt/枚',
+  theoreticalHourly: '理論pt/枚',
+} as const
+
+export function getStatsLabels(mode: MeasureMode, unit: SpeedUnit = 'lap') {
+  if (mode !== 'ticket') return STATS_LABELS
+  return unit === 'pt' ? TICKET_POINT_STATS_LABELS : TICKET_STATS_LABELS
 }
 
 /** 概念ごとの文字色。両コンポーネントで同じ意味には同じ色を使う */
@@ -58,45 +68,51 @@ export function formatLapSpeed(count: number, fractionDigits = 0): string {
   })}周`
 }
 
+/** 時速・チケットの表示。main が主表示、sub がかっこ書きの併記 */
+export interface SpeedDisplay {
+  main: string
+  sub: string
+}
+
+export interface SpeedDisplayOptions {
+  /** 周回数の小数桁(平均は 1) */
+  lapFractionDigits?: number
+  /** 記録回数(最高時速を何回出したか / 何枚か) */
+  recordCount?: number | null
+  /** 記録回数の単位。通常モードは「回」、チケットは「枚」 */
+  recordUnit?: string
+  /** 理論時速の端数。周回数に「+ N秒」と添える */
+  remainderSec?: number | null
+}
+
 /**
- * 時速の主表示。ポイント設定時は「N pt/h」、未設定時は周回数で「N 周/h」。
- * lapFractionDigits は周回数表示の小数桁(平均時速は 1)。
+ * 時速・チケットの表示を組み立てる。
+ * unit が pt ならポイントを主表示にして周回数を併記、lap なら周回数を主表示にしてポイントを併記する。
+ * ポイントが無い(未設定)ときは unit に関係なく周回数だけを表示する。
  */
-export function formatHourlySpeed(points: number | null, lapCount: number | null, lapFractionDigits = 0): string {
-  if (points !== null) return `${nf.format(Math.round(points))}pt`
-  if (lapCount !== null) return formatLapSpeed(lapCount, lapFractionDigits)
-  return '--'
-}
-
-/** 平均時速の補足。ポイント表示時のみ、平均周回数(小数第1位)を併記 */
-export function formatAvgHourlySub(points: number | null, lapCount: number | null): string {
-  return points !== null && lapCount !== null ? `（${formatLapSpeed(lapCount, 1)}）` : ''
-}
-
-/** 最高時速の補足。ポイント表示時は周回数、記録回数があれば併記 */
-export function formatMaxHourlySub(
+export function formatSpeedDisplay(
   points: number | null,
   lapCount: number | null,
-  recordCount: number | null = null,
-): string {
-  const parts: string[] = []
-  if (points !== null && lapCount !== null) parts.push(formatLapSpeed(lapCount))
-  if (recordCount !== null) parts.push(`${nf.format(recordCount)}回`)
-  return parts.length ? `（${parts.join('・')}）` : ''
+  unit: SpeedUnit,
+  options: SpeedDisplayOptions = {},
+): SpeedDisplay {
+  const { lapFractionDigits = 0, recordCount = null, recordUnit = '回', remainderSec = null } = options
+  const ptText = points !== null ? `${nf.format(Math.round(points))}pt` : null
+  const lapText = lapCount !== null ? formatLapSpeed(lapCount, lapFractionDigits) : null
+  const remainderText = remainderSec !== null && remainderSec > 0 ? `+${nf.format(remainderSec)}秒` : null
+  const recordText = recordCount !== null ? `${nf.format(recordCount)}${recordUnit}` : null
+
+  const usePt = unit === 'pt' && ptText !== null
+  const main = (usePt ? ptText : lapText) ?? '--'
+  const parts = usePt
+    ? [lapText && remainderText ? `${lapText} ${remainderText}` : lapText, recordText]
+    : [ptText, remainderText, recordText]
+  const sub = parts.filter((p): p is string => p !== null)
+  return { main, sub: sub.length ? `（${sub.join('・')}）` : '' }
 }
 
-/** チケットモードの補足。ポイント設定時のポイント換算と、あれば記録枚数を併記する */
-export function formatTicketSub(points: number | null, recordCount: number | null = null): string {
-  const parts: string[] = []
-  if (points !== null) parts.push(`${nf.format(Math.round(points))}pt`)
-  if (recordCount !== null) parts.push(`${nf.format(recordCount)}枚`)
-  return parts.length ? `（${parts.join('・')}）` : ''
-}
-
-/** 理論時速の補足。「N周 + X秒相当」で端数を最速ラップ換算の残り時間として表す */
-export function formatTheoreticalHourlySub(count: number | null, fastestLapMs: number | null): string {
-  if (count === null || fastestLapMs === null) return ''
-  const laps = Math.floor(count)
-  const remainderSec = Math.round(((count - laps) * fastestLapMs) / 1000)
-  return `（${formatLapCount(laps)} + ${nf.format(remainderSec)}秒）`
+/** 理論時速の端数(最速ラップ換算の残り秒数)。チケットは周回数が整数なので 0 になる */
+export function theoreticalRemainderSec(count: number | null, fastestLapMs: number | null): number | null {
+  if (count === null || fastestLapMs === null) return null
+  return Math.round(((count - Math.floor(count)) * fastestLapMs) / 1000)
 }

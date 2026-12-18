@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startFromZeroKey: '',
   darkMode: 'system',
   pointsPerLap: DEFAULT_POINTS_PER_LAP,
+  speedUnit: 'pt',
   ticketTotal: MAX_TICKETS,
   slotBoundaryMinute: 55,
 }
