@@ -11,6 +11,7 @@ import SummaryPanel from '@/components/stats/SummaryPanel.vue'
 import ClockPanel from '@/components/clock/ClockPanel.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
 import CalculatorPanel from '@/components/calculator/CalculatorPanel.vue'
+import FocusLostIndicator from '@/components/layout/FocusLostIndicator.vue'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useKeyBindings } from '@/composables/useKeyBindings'
@@ -129,5 +130,7 @@ function tabPanelClass(tab: MobileTab): string {
 
     <SettingsPanel :open="settingsOpen" @close="settingsOpen = false" />
     <CalculatorPanel :open="calculatorOpen" @close="calculatorOpen = false" />
+    <!-- 別のアプリ・ウィンドウにフォーカスが移り、キーが届かないときの表示 -->
+    <FocusLostIndicator />
   </div>
 </template>
