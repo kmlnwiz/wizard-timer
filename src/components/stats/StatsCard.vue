@@ -40,12 +40,13 @@ const { settings } = useSettings()
 const nf = new Intl.NumberFormat('ja-JP')
 const paceDisplay = computed(() => {
   if (!props.pace) return null
-  const { projectedLaps, plusOneMaxAvgMs } = props.pace
+  const { projectedLaps, plusOneMaxAvgMs, carryOverMs } = props.pace
   const ppl = settings.value.pointsPerLap
   // 通常モードはポイント設定時にpt、チケットモードは本体の表示に合わせて周回数で出す
   const projected = !isTicketMode.value && ppl > 0 ? `${nf.format(projectedLaps * ppl)}pt` : `${nf.format(projectedLaps)}周`
   return {
     projected: `このまま ${projected}`,
+    carryOver: carryOverMs !== null ? `余り${(carryOverMs / 1000).toFixed(1)}秒` : null,
     plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
   }
 })
@@ -97,6 +98,13 @@ const periodLabel = computed(() => {
           :title="isTicketMode ? 'いまの平均ラップのまま回ったときのこのチケットの周回数' : 'いまの平均ラップのまま回ったときのこの1時間の時速'"
         >
           <TabularDigits :text="paceDisplay.projected" />
+        </p>
+        <p
+          v-if="paceDisplay?.carryOver"
+          class="text-[10px] text-gray-500 dark:text-gray-400"
+          title="この1時間で最後に回りきった周の後に残る時間。次の1時間に持ち越される"
+        >
+          <TabularDigits :text="paceDisplay.carryOver" />
         </p>
       </div>
       <div v-if="stats.showMaxHourly" class="flex-1">

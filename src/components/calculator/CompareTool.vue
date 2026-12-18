@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import LapTimeInput from './LapTimeInput.vue'
 import { useCalculator } from '@/composables/useCalculator'
-import { exactLapsPerHour, lapsPerHour, lapsPerTicket } from '@/utils/calculator'
+import { exactLapsPerHour, hourlyCarryOverMs, lapsPerHour, lapsPerTicket } from '@/utils/calculator'
 import { formatLapDuration } from '@/utils/time'
 
 /** 速度比較: 2つのラップタイムで時速・1枚あたりの差を出す(B - A) */
@@ -54,6 +54,14 @@ const rows = computed<CompareRow[]>(() => {
   return [
     { label: 'ラップ', a: formatLapDuration(a), b: formatLapDuration(b), diff: signed((b - a) / 1000, '秒', 2), sign: a - b },
     ...countRows('時速', lapsPerHour),
+    {
+      // 余りは多い少ないで優劣が決まらない(次の1時間に持ち越す)ので色を付けない
+      label: '1時間の余り',
+      a: `${(hourlyCarryOverMs(a) / 1000).toFixed(2)}秒`,
+      b: `${(hourlyCarryOverMs(b) / 1000).toFixed(2)}秒`,
+      diff: signed((hourlyCarryOverMs(b) - hourlyCarryOverMs(a)) / 1000, '秒', 2),
+      sign: 0,
+    },
     ...countRows('1枚', lapsPerTicket),
     {
       label: 'ペース',

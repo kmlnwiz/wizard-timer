@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSettings } from '@/composables/useSettings'
+import { DEFAULT_POINTS_PER_LAP } from '@/constants/defaultSettings'
 
 const { settings, setPointsPerLap } = useSettings()
 
@@ -24,5 +25,8 @@ function onInput(e: Event): void {
         @input="onInput"
       />
     </label>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      既定は{{ DEFAULT_POINTS_PER_LAP.toLocaleString('ja-JP') }}pt。空欄にすると周回数で表示します。
+    </p>
   </div>
 </template>

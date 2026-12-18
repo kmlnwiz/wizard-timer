@@ -7,6 +7,8 @@ export type MeasureMode = 'event' | 'ticket'
 export type SlotBoundaryMinute = 55 | 0
 
 export interface AppSettings {
+  /** 保存形式のバージョン。既定値の変更を既存の保存データに反映するために使う */
+  version: number
   measureMode: MeasureMode
   lapKey: string
   /** 開始/停止トグルのキー。空文字は未設定 */

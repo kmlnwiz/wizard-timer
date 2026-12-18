@@ -19,6 +19,21 @@ export function exactLapsPerHour(lapMs: number): number {
   return HOUR_MS / lapMs
 }
 
+/**
+ * 1時間で回りきった周の後に残る時間。
+ * 周回はクリアした時刻の1時間に数えるので、この余りは次の1時間に持ち越され、
+ * 余りが1周分たまった時間は1周多くなる。
+ */
+export function hourlyCarryOverMs(lapMs: number): number {
+  return HOUR_MS - lapsPerHour(lapMs) * lapMs
+}
+
+/** 持ち越しで1周多くなる時間が何時間に1回来るか。余りが無ければ null */
+export function extraLapIntervalHours(lapMs: number): number | null {
+  const frac = exactLapsPerHour(lapMs) - lapsPerHour(lapMs)
+  return frac > 0 ? 1 / frac : null
+}
+
 /** チケット1枚あたりの周回数(1時間を超える最後の周回も含めるので切り上げ) */
 export function lapsPerTicket(lapMs: number): number {
   return Math.ceil(TICKET_DURATION_MS / lapMs)

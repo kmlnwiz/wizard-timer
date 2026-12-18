@@ -4,7 +4,7 @@ import NumberInput from './NumberInput.vue'
 import UnitToggle from './UnitToggle.vue'
 import ResultTable, { type ResultRow } from './ResultTable.vue'
 import { useCalculator } from '@/composables/useCalculator'
-import { maxLapForHourly, maxLapForTicket } from '@/utils/calculator'
+import { hourlyCarryOverMs, maxLapForHourly, maxLapForTicket } from '@/utils/calculator'
 import { formatLapDuration } from '@/utils/time'
 import { STATS_COLORS } from '@/utils/statsDisplay'
 
@@ -34,6 +34,8 @@ const rows = computed<ResultRow[]>(() => {
     {
       label: '時速で出すには',
       value: hourlyLap !== null ? `${formatLapDuration(hourlyLap)} 以内` : '--',
+      // このラップちょうどで回ったときに次の1時間へ持ち越す時間
+      sub: hourlyLap !== null ? `（余り${(hourlyCarryOverMs(hourlyLap) / 1000).toFixed(2)}秒）` : '',
       colorClass: STATS_COLORS.hourly,
     },
     {
