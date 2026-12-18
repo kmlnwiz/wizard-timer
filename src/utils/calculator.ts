@@ -1,3 +1,4 @@
+import type { SpeedUnit } from '@/types/settings'
 import { TICKET_DURATION_MS } from '@/constants/defaultSettings'
 
 /**
@@ -32,6 +33,20 @@ export function lapsPerTicket(lapMs: number): number {
   return Math.ceil(TICKET_DURATION_MS / lapMs)
 }
 
+/** limitMs「未満」を満たす最大の 1/100秒単位の値(割り切れるときは 1/100秒引く) */
+export function maxCsBelow(limitMs: number): number {
+  const cs = limitMs / 10
+  return (Number.isInteger(cs) ? cs - 1 : Math.floor(cs)) * 10
+}
+
+/**
+ * ポイントまたは周回数で入力された目標を周回数に直す。
+ * ポイントは1周のポイントで割り、端数は1周分として切り上げる
+ */
+export function targetToLaps(value: number, unit: SpeedUnit, pointsPerLap: number): number {
+  return Math.ceil(unit === 'pt' ? value / pointsPerLap : value)
+}
+
 /**
  * 1時間でN周するのに必要なラップタイムの上限(1/100秒単位で切り捨て)。
  * floor(1時間 / lap) >= N ⇔ lap <= 1時間 / N
@@ -44,13 +59,11 @@ export function maxLapForHourly(targetLaps: number): number | null {
 /**
  * チケット1枚でN周するのに必要なラップタイムの上限(1/100秒単位)。
  * ceil(1時間 / lap) >= N ⇔ 1時間 / lap > N - 1 ⇔ lap < 1時間 / (N - 1) なので「未満」になる。
- * 1/100秒単位で「未満」を満たす最大値を返すため、割り切れるときは 1/100秒引く。
  * N = 1 はどんなラップでも達成できるので null。
  */
 export function maxLapForTicket(targetLaps: number): number | null {
   if (targetLaps <= 1) return null
-  const limitCs = TICKET_DURATION_MS / (targetLaps - 1) / 10
-  return (Number.isInteger(limitCs) ? limitCs - 1 : Math.floor(limitCs)) * 10
+  return maxCsBelow(TICKET_DURATION_MS / (targetLaps - 1))
 }
 
 /** 分・秒(小数可)の入力値を ms に変換する。不正・0以下なら null */

@@ -49,6 +49,19 @@ export const STATS_COLORS = {
 
 const nf = new Intl.NumberFormat('ja-JP')
 
+/** 単位の表記。目標の入力欄など、値の後ろに付ける */
+export const SPEED_UNIT_SUFFIX: Record<SpeedUnit, string> = { pt: 'pt', lap: '周' }
+
+/** 3桁区切りの数値。digits で小数桁を固定する */
+export function formatNumber(value: number, digits = 0): string {
+  return value.toLocaleString('ja-JP', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+/** ポイント(単位「pt」、整数に丸める) */
+export function formatPoints(points: number): string {
+  return `${nf.format(Math.round(points))}pt`
+}
+
 /** ラップタイム。値が無ければプレースホルダ */
 export function formatLapTime(ms: number | null): string {
   return ms !== null ? formatLapDuration(ms) : '--:--.--'
@@ -61,11 +74,7 @@ export function formatLapCount(count: number | null): string {
 
 /** 周回数ベースの時速(単位「周/h」)。fractionDigits で小数桁を指定 */
 export function formatLapSpeed(count: number, fractionDigits = 0): string {
-  const value = fractionDigits === 0 ? Math.floor(count) : count
-  return `${value.toLocaleString('ja-JP', {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  })}周`
+  return `${formatNumber(fractionDigits === 0 ? Math.floor(count) : count, fractionDigits)}周`
 }
 
 /** 時速・チケットの表示。main が主表示、sub がかっこ書きの併記 */
@@ -83,6 +92,8 @@ export interface SpeedDisplayOptions {
   recordUnit?: string
   /** 理論時速の端数。周回数に「+N秒」と添える */
   remainderSec?: number | null
+  /** かっこ内の最後に添える補足(計算ツールの「ペース43.1周」など) */
+  note?: string | null
 }
 
 /**
@@ -96,8 +107,8 @@ export function formatSpeedDisplay(
   unit: SpeedUnit,
   options: SpeedDisplayOptions = {},
 ): SpeedDisplay {
-  const { lapFractionDigits = 0, recordCount = null, recordUnit = '回', remainderSec = null } = options
-  const ptText = points !== null ? `${nf.format(Math.round(points))}pt` : null
+  const { lapFractionDigits = 0, recordCount = null, recordUnit = '回', remainderSec = null, note = null } = options
+  const ptText = points !== null ? formatPoints(points) : null
   const lapText = lapCount !== null ? formatLapSpeed(lapCount, lapFractionDigits) : null
   const remainderText = remainderSec !== null && remainderSec > 0 ? `+${nf.format(remainderSec)}秒` : null
   const recordText = recordCount !== null ? `${nf.format(recordCount)}${recordUnit}` : null
@@ -107,7 +118,7 @@ export function formatSpeedDisplay(
 
   const usePt = unit === 'pt' && ptText !== null
   const main = (usePt ? ptText : lapWithRemainder) ?? '--'
-  const parts = usePt ? [lapWithRemainder, recordText] : [ptText, recordText]
+  const parts = [usePt ? lapWithRemainder : ptText, recordText, note]
   const sub = parts.filter((p): p is string => p !== null)
   return { main, sub: sub.length ? `（${sub.join('・')}）` : '' }
 }

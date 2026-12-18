@@ -87,7 +87,7 @@ src/
 │  ├─ settings/    ポイント/キーバインド/データ管理設定
 │  ├─ calculator/  計算ツール(時速・比較・逆算)
 │  ├─ layout/      ヘッダー・スマホ用タブバー
-│  └─ ui/          汎用ボタン・モーダル・等幅数字
+│  └─ ui/          汎用ボタン・モーダル・切り替えボタン・等幅数字
 ├─ composables/    useStopwatch / useLapHistory / useStats / useSummary など
 ├─ utils/          時間・日付・ラップ集計・統計表示・CSV
 ├─ constants/      既定設定・ストレージキー

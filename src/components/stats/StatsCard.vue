@@ -31,17 +31,14 @@ const maxDisplay = computed(() => {
 })
 
 // ペースメーカー: 「このまま行くと何周(pt)ペースか」と「もう1周増やすのに必要な平均ラップ」
-const nf = new Intl.NumberFormat('ja-JP')
 const paceDisplay = computed(() => {
   if (!props.pace) return null
   const { projectedLaps, plusOneMaxAvgMs } = props.pace
-  // 設定の「時速・チケットの表示」に合わせてポイントか周回数で出す
-  const projected =
-    speedUnit.value === 'pt'
-      ? `${nf.format(projectedLaps * settings.value.pointsPerLap)}pt`
-      : `${nf.format(projectedLaps)}周`
+  // 設定の「時速・チケットの表示」に合わせてポイントか周回数で出す(狭い欄なので併記はしない)
+  const ppl = settings.value.pointsPerLap
+  const { main } = formatSpeedDisplay(ppl > 0 ? projectedLaps * ppl : null, projectedLaps, speedUnit.value)
   return {
-    projected: `${projected}ペース`,
+    projected: `${main}ペース`,
     plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
   }
 })

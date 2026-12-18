@@ -4,17 +4,15 @@ import LapTimeInput from './LapTimeInput.vue'
 import { useCalculator } from '@/composables/useCalculator'
 import { exactLapsPerHour, hourlyCarryOverMs, lapsPerHour, lapsPerTicket } from '@/utils/calculator'
 import { formatLapDuration } from '@/utils/time'
+import { formatNumber } from '@/utils/statsDisplay'
 
 /** 速度比較: 2つのラップタイムで時速・1枚あたりの差を出す(B - A) */
 const props = defineProps<{ pointsPerLap: number }>()
 const { compareLapAMs, compareLapBMs } = useCalculator()
 
-const nf = new Intl.NumberFormat('ja-JP')
+/** 符号付きの差(+3周 / −5.00秒 / ±0周) */
 const signed = (n: number, suffix: string, digits = 0) =>
-  `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toLocaleString('ja-JP', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })}${suffix}`
+  `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatNumber(Math.abs(n), digits)}${suffix}`
 
 interface CompareRow {
   label: string
@@ -35,13 +33,13 @@ const rows = computed<CompareRow[]>(() => {
     const ca = fn(a)
     const cb = fn(b)
     const list: CompareRow[] = [
-      { label: `${label}(周)`, a: nf.format(ca), b: nf.format(cb), diff: signed(cb - ca, '周'), sign: cb - ca },
+      { label: `${label}(周)`, a: formatNumber(ca), b: formatNumber(cb), diff: signed(cb - ca, '周'), sign: cb - ca },
     ]
     if (ppl > 0) {
       list.push({
         label: `${label}(pt)`,
-        a: nf.format(ca * ppl),
-        b: nf.format(cb * ppl),
+        a: formatNumber(ca * ppl),
+        b: formatNumber(cb * ppl),
         diff: signed((cb - ca) * ppl, 'pt'),
         sign: cb - ca,
       })
@@ -57,16 +55,16 @@ const rows = computed<CompareRow[]>(() => {
     {
       // 余りは多い少ないで優劣が決まらない(次の1時間に持ち越す)ので色を付けない
       label: '1時間の余り',
-      a: `${(hourlyCarryOverMs(a) / 1000).toFixed(2)}秒`,
-      b: `${(hourlyCarryOverMs(b) / 1000).toFixed(2)}秒`,
+      a: `${formatNumber(hourlyCarryOverMs(a) / 1000, 2)}秒`,
+      b: `${formatNumber(hourlyCarryOverMs(b) / 1000, 2)}秒`,
       diff: signed((hourlyCarryOverMs(b) - hourlyCarryOverMs(a)) / 1000, '秒', 2),
       sign: 0,
     },
     ...countRows('1枚', lapsPerTicket),
     {
       label: 'ペース',
-      a: paceA.toFixed(1),
-      b: paceB.toFixed(1),
+      a: formatNumber(paceA, 1),
+      b: formatNumber(paceB, 1),
       diff: signed((paceB / paceA - 1) * 100, '%', 1),
       sign: paceB - paceA,
     },

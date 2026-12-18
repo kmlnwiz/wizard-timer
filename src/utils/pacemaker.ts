@@ -1,3 +1,5 @@
+import { maxCsBelow } from './calculator'
+
 /**
  * ペースメーカー: 計測中の1時間枠(またはチケット)を、平均ラップのペースで回り続けた場合の見込み。
  *
@@ -12,12 +14,6 @@ export interface PaceProjection {
    * 平均何ms以内で回ればよいか(1/100秒単位)。もう届かないときは null
    */
   plusOneMaxAvgMs: number | null
-}
-
-/** limitMs 「未満」を満たす最大の 1/100秒単位の値 */
-function maxCsBelow(limitMs: number): number {
-  const cs = limitMs / 10
-  return (Number.isInteger(cs) ? cs - 1 : Math.floor(cs)) * 10
 }
 
 /** 必要な平均ラップの上限。計測中のラップがもうそれを超えていれば届かない */
