@@ -6,6 +6,7 @@ import { useSettings } from '@/composables/useSettings'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { formatJstHm } from '@/utils/time'
 import TabularDigits from '@/components/ui/TabularDigits.vue'
+import InfoTooltip from '@/components/ui/InfoTooltip.vue'
 import {
   getStatsLabels,
   STATS_COLORS,
@@ -39,7 +40,13 @@ const paceDisplay = computed(() => {
   const { main } = formatSpeedDisplay(ppl > 0 ? projectedLaps * ppl : null, projectedLaps, speedUnit.value)
   return {
     projected: `${main}ペース`,
-    plusOne: plusOneMaxAvgMs !== null ? `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内` : null,
+    plusOne:
+      plusOneMaxAvgMs !== null
+        ? {
+            text: `+1周: ${formatLapTime(plusOneMaxAvgMs)}以内`,
+            help: `計測中の周を含めて、残りの周を平均${formatLapTime(plusOneMaxAvgMs)}以内で回れば、見込みより1周増えます。`,
+          }
+        : null,
   }
 })
 
@@ -63,10 +70,10 @@ const periodLabel = computed(() => {
         </p>
         <p
           v-if="paceDisplay?.plusOne"
-          class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
-          title="もう1周増やすには、計測中の周を含む残りの周をこの平均ラップ以内で回る"
+          class="flex items-center justify-center gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
         >
-          <TabularDigits :text="paceDisplay.plusOne" />
+          <TabularDigits :text="paceDisplay.plusOne.text" />
+          <InfoTooltip :text="paceDisplay.plusOne.help" />
         </p>
       </div>
       <div class="flex-1">
