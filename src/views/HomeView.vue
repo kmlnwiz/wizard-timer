@@ -11,11 +11,13 @@ import SummaryPanel from '@/components/stats/SummaryPanel.vue'
 import ClockPanel from '@/components/clock/ClockPanel.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
 import CalculatorPanel from '@/components/calculator/CalculatorPanel.vue'
+import FocusLostIndicator from '@/components/layout/FocusLostIndicator.vue'
 import { useStopwatch } from '@/composables/useStopwatch'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useKeyBindings } from '@/composables/useKeyBindings'
 import { useLapHistory } from '@/composables/useLapHistory'
 import { useWallpaper } from '@/composables/useWallpaper'
+import { useWakeLock } from '@/composables/useWakeLock'
 
 const { isRunning, currentLapElapsedMs, canLap, toggle, resetElapsed, startFromZero, startTicket, recordLap } =
   useStopwatch()
@@ -28,6 +30,9 @@ useKeyBindings({
   onToggle: () => (isTicketMode.value ? startTicket() : toggle()),
   onStartFromZero: () => (isTicketMode.value ? startTicket() : startFromZero()),
 })
+
+// 計測中は画面が自動で消えないようにする
+useWakeLock()
 
 const settingsOpen = ref(false)
 const calculatorOpen = ref(false)
@@ -129,5 +134,7 @@ function tabPanelClass(tab: MobileTab): string {
 
     <SettingsPanel :open="settingsOpen" @close="settingsOpen = false" />
     <CalculatorPanel :open="calculatorOpen" @close="calculatorOpen = false" />
+    <!-- 別のアプリ・ウィンドウにフォーカスが移り、キーが届かないときの表示 -->
+    <FocusLostIndicator />
   </div>
 </template>
