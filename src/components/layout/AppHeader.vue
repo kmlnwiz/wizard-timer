@@ -4,11 +4,14 @@ import type { MeasureMode } from '@/types/settings'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useStopwatch } from '@/composables/useStopwatch'
+import { usePictureInPicture } from '@/composables/usePictureInPicture'
 
 const emit = defineEmits<{ openSettings: []; openCalculator: [] }>()
 const { mode, toggle } = useDarkMode()
 const { mode: measureMode } = useMeasureMode()
 const { isRunning, switchMode } = useStopwatch()
+// 最前面ミニタイマーは Chrome / Edge(PC)のみ対応。対応していないブラウザではボタンを出さない
+const { isSupported: pipSupported, pipWindow, toggle: togglePip } = usePictureInPicture()
 
 const MEASURE_MODES: readonly { id: MeasureMode; label: string }[] = [
   { id: 'event', label: '通常' },
@@ -46,6 +49,16 @@ const modeIconClass = computed(() => (mode.value === 'dark' ? 'bi-moon-stars-fil
       </button>
     </div>
     <div class="flex items-center gap-1">
+      <button
+        v-if="pipSupported"
+        type="button"
+        class="rounded-md px-2 py-1 text-base hover:bg-gray-100 dark:hover:bg-gray-700"
+        :class="pipWindow ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-600 dark:text-gray-300'"
+        :title="pipWindow ? 'ミニタイマーを閉じる' : 'ミニタイマー(常に最前面)を開く'"
+        @click="togglePip"
+      >
+        <i class="bi" :class="pipWindow ? 'bi-pip-fill' : 'bi-pip'"></i>
+      </button>
       <button
         type="button"
         class="rounded-md px-2 py-1 text-base text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"

@@ -17,6 +17,7 @@ import { useMeasureMode } from '@/composables/useMeasureMode'
 import { useKeyBindings } from '@/composables/useKeyBindings'
 import { useLapHistory } from '@/composables/useLapHistory'
 import { useWallpaper } from '@/composables/useWallpaper'
+import { useWakeLock } from '@/composables/useWakeLock'
 
 const { isRunning, currentLapElapsedMs, canLap, toggle, resetElapsed, startFromZero, startTicket, recordLap } =
   useStopwatch()
@@ -29,6 +30,9 @@ useKeyBindings({
   onToggle: () => (isTicketMode.value ? startTicket() : toggle()),
   onStartFromZero: () => (isTicketMode.value ? startTicket() : startFromZero()),
 })
+
+// 計測中は画面が自動で消えないようにする
+useWakeLock()
 
 const settingsOpen = ref(false)
 const calculatorOpen = ref(false)
