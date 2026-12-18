@@ -69,8 +69,5 @@ const rows = computed<ResultRow[]>(() => {
     <NumberInput v-model="goalCurrent" label="いまの値" :unit="unitLabel" placeholder="0" />
     <LapTimeInput v-model="goalLapMs" label="ラップタイム" />
     <ResultTable v-if="rows.length" :rows="rows" />
-    <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-      必要な時間は休まず回り続けた場合の時間です。チケットは1枚で1時間を超える周回まで回る前提で数えます。
-    </p>
   </div>
 </template>

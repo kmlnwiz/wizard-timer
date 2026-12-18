@@ -1,39 +1,39 @@
-import { ref, watch, onMounted } from 'vue'
-import type { DarkModeSetting } from '@/types/settings'
+import { ref, watch } from 'vue'
+import type { ColorMode } from '@/types/settings'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { loadJson, saveJson } from './useLocalStorage'
 
-const mode = ref<DarkModeSetting>(loadJson<DarkModeSetting>(STORAGE_KEYS.DARK_MODE, 'system'))
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
-
-function apply(): void {
-  const isDark = mode.value === 'dark' || (mode.value === 'system' && prefersDark.matches)
-  document.documentElement.classList.toggle('dark', isDark)
+/**
+ * ライト / ダークの切り替え。端末の設定には連動せず、選んだ方を保存して使う。
+ * 旧バージョンの「system(端末に合わせる)」は、表示が急に変わらないよう
+ * 読み込んだ時点の端末の見た目に一度だけ置き換えて保存する。
+ */
+function loadMode(): ColorMode {
+  const saved = loadJson<string | null>(STORAGE_KEYS.DARK_MODE, null)
+  if (saved === 'dark' || saved === 'light') return saved
+  if (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
+  return 'light'
 }
 
-watch(mode, () => {
-  saveJson(STORAGE_KEYS.DARK_MODE, mode.value)
-  apply()
-})
+const mode = ref<ColorMode>(loadMode())
 
-let listenerAttached = false
+function apply(): void {
+  document.documentElement.classList.toggle('dark', mode.value === 'dark')
+}
+
+watch(
+  mode,
+  () => {
+    saveJson(STORAGE_KEYS.DARK_MODE, mode.value)
+    apply()
+  },
+  { immediate: true },
+)
 
 export function useDarkMode() {
-  onMounted(() => {
-    if (!listenerAttached) {
-      prefersDark.addEventListener('change', apply)
-      listenerAttached = true
-    }
-    apply()
-  })
-
-  function setMode(next: DarkModeSetting): void {
-    mode.value = next
-  }
-
   function toggle(): void {
-    mode.value = mode.value === 'dark' ? 'light' : mode.value === 'light' ? 'system' : 'dark'
+    mode.value = mode.value === 'dark' ? 'light' : 'dark'
   }
 
-  return { mode, setMode, toggle }
+  return { mode, toggle }
 }

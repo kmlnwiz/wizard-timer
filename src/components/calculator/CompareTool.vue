@@ -80,8 +80,8 @@ function diffClass(sign: number): string {
 
 <template>
   <div class="space-y-3">
-    <LapTimeInput v-model="compareLapAMs" label="A（いまのラップ）" />
-    <LapTimeInput v-model="compareLapBMs" label="B（比べるラップ）" />
+    <LapTimeInput v-model="compareLapAMs" label="ラップA" />
+    <LapTimeInput v-model="compareLapBMs" label="ラップB" />
 
     <table v-if="rows.length" class="selectable w-full text-sm">
       <thead>
@@ -101,8 +101,5 @@ function diffClass(sign: number): string {
         </tr>
       </tbody>
     </table>
-    <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-      ペースは1時間あたりの周回数（小数）で、差は何%速くなるかです。時速・1枚は周回数の切り捨て・切り上げがあるため、数秒の差では変わらないこともあります。
-    </p>
   </div>
 </template>

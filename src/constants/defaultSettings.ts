@@ -15,7 +15,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lapKey: ' ',
   toggleKey: '',
   startFromZeroKey: '',
-  darkMode: 'system',
   pointsPerLap: DEFAULT_POINTS_PER_LAP,
   speedUnit: 'pt',
   ticketTotal: MAX_TICKETS,

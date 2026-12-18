@@ -43,10 +43,7 @@ const rows = computed<ResultRow[]>(() => {
 <template>
   <div class="space-y-3">
     <UnitToggle v-model="requiredUnit" :points-per-lap="pointsPerLap" />
-    <NumberInput v-model="requiredTarget" label="1時間（1枚）で出したい値" :unit="unitLabel" />
+    <NumberInput v-model="requiredTarget" label="目標" :unit="unitLabel" />
     <ResultTable v-if="rows.length" :rows="rows" />
-    <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-      チケット1枚は1時間を超える最後の周回も数えるため、時速より1周分ゆるいラップで同じ周回数になります。ラップは1/100秒単位で、表示のタイム以内なら目標に届きます。
-    </p>
   </div>
 </template>

@@ -46,10 +46,6 @@ export function useSettings() {
     settings.value.startFromZeroKey = key
   }
 
-  function setDarkMode(mode: AppSettings['darkMode']): void {
-    settings.value.darkMode = mode
-  }
-
   function setPointsPerLap(points: number): void {
     settings.value.pointsPerLap = points
   }
@@ -79,7 +75,6 @@ export function useSettings() {
     setLapKey,
     setToggleKey,
     setStartFromZeroKey,
-    setDarkMode,
     setPointsPerLap,
     setTicketTotal,
     setSlotBoundaryMinute,

@@ -38,7 +38,6 @@ const rows = computed<ResultRow[]>(() => {
     {
       label: '1時間の余り',
       value: `${formatNumber(hourlyCarryOverMs(lap) / 1000, 2)}秒`,
-      sub: '（次の1時間に持ち越し）',
     },
     lapsRow('チケット1枚', perTicket, STATS_COLORS.theoretical),
     {
@@ -58,9 +57,5 @@ const rows = computed<ResultRow[]>(() => {
   <div class="space-y-3">
     <LapTimeInput v-model="speedLapMs" label="ラップタイム" />
     <ResultTable v-if="rows.length" :rows="rows" />
-    <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-      時速は1時間に収まった周回数（切り捨て）、チケット1枚は1時間を超える最後の周回まで数えた周回数（切り上げ）です。アプリの統計と同じ数え方です。<br />
-      時速では、回りきれなかった余りの時間は次の1時間に持ち越されます（周回はクリアした時刻の1時間に数えるため）。
-    </p>
   </div>
 </template>
