@@ -81,7 +81,7 @@ export interface SpeedDisplayOptions {
   recordCount?: number | null
   /** 記録回数の単位。通常モードは「回」、チケットは「枚」 */
   recordUnit?: string
-  /** 理論時速の端数。周回数に「+ N秒」と添える */
+  /** 理論時速の端数。周回数に「+N秒」と添える */
   remainderSec?: number | null
 }
 
@@ -102,11 +102,12 @@ export function formatSpeedDisplay(
   const remainderText = remainderSec !== null && remainderSec > 0 ? `+${nf.format(remainderSec)}秒` : null
   const recordText = recordCount !== null ? `${nf.format(recordCount)}${recordUnit}` : null
 
+  // 理論時速の端数は周回数にくっつけて「43周+12秒」とする
+  const lapWithRemainder = lapText && remainderText ? `${lapText}${remainderText}` : lapText
+
   const usePt = unit === 'pt' && ptText !== null
-  const main = (usePt ? ptText : lapText) ?? '--'
-  const parts = usePt
-    ? [lapText && remainderText ? `${lapText} ${remainderText}` : lapText, recordText]
-    : [ptText, remainderText, recordText]
+  const main = (usePt ? ptText : lapWithRemainder) ?? '--'
+  const parts = usePt ? [lapWithRemainder, recordText] : [ptText, recordText]
   const sub = parts.filter((p): p is string => p !== null)
   return { main, sub: sub.length ? `（${sub.join('・')}）` : '' }
 }
