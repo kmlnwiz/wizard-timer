@@ -30,8 +30,9 @@ const rows = computed<ResultRow[]>(() => {
   if (lap === null) return []
   const hourly = lapsPerHour(lap)
   const perTicket = lapsPerTicket(lap)
-  // チケットの最後の周が1時間をどれだけ超えるか(短いほど時間のロスが少ない)
-  const overSec = (perTicket * lap - TICKET_DURATION_MS) / 1000
+  // チケット1枚の内訳: 1時間の中で回りきる (周回数 − 1) 周と、最後の周に入ったときに残っている秒数
+  const fullLaps = perTicket - 1
+  const lastLapSec = (TICKET_DURATION_MS - fullLaps * lap) / 1000
 
   const result: ResultRow[] = [
     lapsRow('時速', hourly, STATS_COLORS.hourly, `・ペース${nf1.format(exactLapsPerHour(lap))}周`),
@@ -41,7 +42,11 @@ const rows = computed<ResultRow[]>(() => {
       sub: '（次の1時間に持ち越し）',
     },
     lapsRow('チケット1枚', perTicket, STATS_COLORS.theoretical),
-    { label: '1枚の超過時間', value: `${nf1.format(overSec)}秒`, sub: '（最後の周が1時間を超えた分）' },
+    {
+      label: '1枚の詳細',
+      value: `${nf.format(perTicket)}周`,
+      sub: `（${nf.format(fullLaps)}周と+${nf2.format(lastLapSec)}秒）`,
+    },
   ]
   if (remainingTickets.value > 0) {
     result.push(lapsRow(`残り${remainingTickets.value}枚で`, perTicket * remainingTickets.value, STATS_COLORS.neutral))
